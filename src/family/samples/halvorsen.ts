@@ -1,0 +1,28 @@
+import { createFamily } from './builder.ts'
+
+/** The family from the designs: a divorce, a remarriage, half-siblings and an adoption. */
+export const halvorsen = createFamily('The Halvorsen family')
+  .person('Emil Halvorsen', 1935, 2009, { skin: '#EBC4A4', hair: '#B9B4AC', hairStyle: 'bald', shirt: '#51606E' })
+  .person('Ruth Halvorsen', 1938, undefined, { skin: '#EFCBB0', hair: '#D5D1CA', hairStyle: 'bun', shirt: '#7C6A8A', glasses: true })
+  .person('Kofi Mensah', 1939, undefined, { skin: '#7A4E36', hair: '#C9C5BE', hairStyle: 'short', shirt: '#3F5B4C', glasses: true })
+  .person('Grace Mensah', 1941, 2018, { skin: '#8A5A3E', hair: '#4A423D', hairStyle: 'curly', shirt: '#A5563C' })
+  .person('Lars Halvorsen', 1966, undefined, { skin: '#EBC1A0', hair: '#A67C4A', hairStyle: 'short', shirt: '#36576B', beard: true })
+  .person('Paul Novak', 1959, undefined, { skin: '#E8BC9B', hair: '#7B7067', hairStyle: 'short', shirt: '#5F5A4C' })
+  .person('Ingrid Halvorsen', 1962, undefined, { skin: '#F0CAAE', hair: '#C49A5E', hairStyle: 'long', shirt: '#2F5D62' })
+  .person('Daniel Mensah', 1965, undefined, { skin: '#7F5138', hair: '#2B2320', hairStyle: 'short', shirt: '#B5793A', beard: true })
+  .person('Elif Novak', 1990, undefined, { skin: '#DDAA84', hair: '#33241E', hairStyle: 'long', shirt: '#8B3F4F' })
+  .person('Tomas Novak', 1989, undefined, { skin: '#EBC1A0', hair: '#6B4A30', hairStyle: 'short', shirt: '#44566C' })
+  .person('Maya Mensah', 1999, undefined, { skin: '#A9714F', hair: '#2E211C', hairStyle: 'curly', shirt: '#C99A2E' })
+  .person('Leo Mensah', 2003, undefined, { skin: '#D9A47C', hair: '#1F1A18', hairStyle: 'short', shirt: '#4B7A5A' })
+  .person('Noor Novak', 2021, undefined, { skin: '#E6B590', hair: '#4B3022', hairStyle: 'bun', shirt: '#D07A6A' })
+  .couple('emil', 'ruth', { from: 1960 })
+  .couple('kofi', 'grace', { from: 1963 })
+  .couple('paul', 'ingrid', { from: 1987, to: 1994 })
+  .couple('ingrid', 'daniel', { from: 1997 })
+  .couple('elif', 'tomas', { from: 2018 })
+  .children(['emil', 'ruth'], ['lars', 'ingrid'])
+  .children(['kofi', 'grace'], ['daniel'])
+  .children(['paul', 'ingrid'], ['tomas'])
+  .children(['ingrid', 'daniel'], ['maya'])
+  .children(['ingrid', 'daniel'], ['leo'], 'adoptive', 2006)
+  .children(['elif', 'tomas'], ['noor']).family

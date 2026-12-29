@@ -1,6 +1,6 @@
 # Family tree app: plan
 
-Status: planning, 29 December 2026. No code yet. The app has no name yet; `family-tree` is a working folder name.
+Status: tree trial built (milestone 1), 29 December 2026. The app has no name yet; `family-tree` is a working folder name.
 
 Designs: https://claude.ai/artifact/6HFCV12byPTtYWUYDTB1fw (row A, warm heirloom, is the chosen look)
 
@@ -36,7 +36,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 | Frontend | React, TypeScript, Vite | Same as your recent web projects |
 | Backend | Supabase (Postgres, auth, storage, functions) | Family links are relational, and access rules can be enforced in the database |
 | Tree drawing | HTML cards, SVG lines, `d3-zoom` for pan and zoom | Cards stay accessible and easy to style |
-| Tree layout | Our own layout code, after a trial of `elkjs` | General graph layouts tend to handle couples and remarriage poorly |
+| Tree layout | Our own layout code | Beat `elkjs` in the trial, see below |
 | Tests | Vitest, plus database access-rule tests | Relationship logic and privacy are where bugs hurt most |
 
 Backend alternative: Firebase, which `self-tracker` already uses. You know it, but checks across people, links and roles are harder to express in Firestore rules. This is the choice that is hardest to change later.
@@ -86,7 +86,7 @@ Users enter details about relatives who never signed up, including children. Thi
 | Dates | List, month calendar, reminder settings | List |
 | Sharing | Members, invites, public link preview | Stacked |
 
-Not drawn yet: a person without a photo, sign-up, the first empty tree, tree list, edit person, zoom controls, error states, and the stacked phone screens.
+Not drawn yet: sign-up, the first empty tree, tree list, edit person, error states, and the stacked phone screens.
 
 ## Build order
 
@@ -99,13 +99,28 @@ Each milestone ends with something you can use and check.
 5. **Sharing and privacy.** Invites, roles, public link, export, deletion, removal requests.
 6. **Launch readiness.** First-use flow, abuse limits, accessibility pass, backups with a tested restore, legal pages.
 
+## What the tree trial showed
+
+Both layouts drew the same sample families. For 500 people:
+
+| | Our layout | `elkjs` |
+|---|---|---|
+| Couples standing side by side | 147 of 149 | 92 of 149 |
+| Places where lines of different families cross | 44 | 627 |
+| Time to lay out | about 0.1 s | about 1.9 s |
+
+- **Hard families work.** Three marriages, two sets of parents, cousins who marry and marriages a generation apart all draw without shared lines or lines over cards. Tests check this on every sample and on generated families.
+- **Panning and zooming stay smooth** with 500 people: about 12 ms a frame on the development machine. Not yet measured on a real phone.
+- **A whole tree of 500 is not readable.** It is about 30,000 px wide and fits the screen only at 5% zoom. Large trees should open on one person's close family (15 people for the person tried), with the whole tree as an option.
+- **Zoomed out, cards show less but larger**: first names only, then portraits only.
+
 ## Main risks
 
 | Risk | Response |
 |---|---|
-| Tangled trees are unreadable | Milestone 1, and centring on one person when a tree is large |
-| Portrait cards are tall, so fewer people fit on screen | Test the album look in milestone 1, with smaller cards when zoomed out |
-| Many people have no photo | Design a good-looking empty portrait before milestone 3 |
+| Tangled trees are unreadable | Open large trees on one person's close family |
+| Portrait cards are tall, so fewer people fit on screen | Cards show only a name or portrait when zoomed out |
+| Many people have no photo | Initials in photo corners, tried in the trial; confirm the look before milestone 3 |
 | Private details leak | Rules in the database, tests for every role, server-side removal |
 | Two relatives edit the same person | Detect the conflict and show both versions, never silently overwrite |
 | Reminder emails land in spam | Verified sending domain, unsubscribe link, one digest rather than many emails |

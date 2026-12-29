@@ -27,3 +27,154 @@ body {
   color: var(--ink);
   font: 17px/1.4 'Newsreader Variable', Georgia, serif;
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 0 clamp(8px, 3.125vw, 40px) clamp(8px, 2vw, 24px);
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 32px;
+  padding: 16px 0 14px;
+}
+
+.app-header h1 {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.app-header :is(input, select) {
+  height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid var(--rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+}
+
+.app-header input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.sample-picker span {
+  margin-right: 8px;
+  color: var(--ink-soft);
+}
+
+.search {
+  position: relative;
+  flex: 0 1 220px;
+}
+
+.search input {
+  width: 100%;
+}
+
+.search-results {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: 0;
+  width: max(100%, 280px);
+  background: var(--print);
+  box-shadow: 0 2px 4px #35261b55, 0 8px 20px #35261b40;
+}
+
+.search-results p {
+  margin: 0;
+  padding: 10px 14px 6px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.search-results ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-results button {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 0;
+  border-top: 1px solid #e3d5bc;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-results button:is(:hover, :focus-visible) {
+  background: var(--page);
+}
+
+.search-results span {
+  color: var(--ink-soft);
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--page);
+  box-shadow: 0 2px 14px #35261b33;
+}
+
+.focus-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  min-height: 52px;
+  padding: 4px 20px;
+  border-bottom: 1px solid #d3bf9f;
+}
+
+.focus-bar p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.focus-bar strong {
+  color: var(--ink);
+}
+
+.focus-bar button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
