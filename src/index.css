@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light;
+  --desk: #eadcc4;
+  --page: #f6eddc;
+  --print: #fffcf5;
+  --ink: #35261b;
+  --ink-soft: #6a5442;
+  --rule: #a58b6c;
+  --rule-strong: #8a6f50;
+  --accent: #7b2d26;
+  --on-accent: #fff8ea;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font: 17px/1.4 'Newsreader Variable', Georgia, serif;
+}
