@@ -3,3 +3,12 @@ project_id = "family-tree"
 
 [db]
 major_version = 17
+
+# Sign-in for the local stack. The hosted project has the same settings in its dashboard.
+[auth]
+site_url = "http://localhost:5199"
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = true
+max_frequency = "1s"

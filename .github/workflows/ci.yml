@@ -40,7 +40,7 @@ jobs:
         run: yarn build
 
 
-  # The other job runs these tests in PGlite. This one uses the database Supabase really runs.
+  # The other job runs these tests in PGlite. This one uses the database and sign-in that Supabase really runs.
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -61,10 +61,14 @@ jobs:
         with:
           version: 3.8.0
 
-      - name: Start the database and apply migrations
-        run: supabase db start
+      - name: Start Supabase and apply migrations
+        run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor
 
-      - name: Database tests
-        run: yarn test:db
+      - name: Database and account tests
+        run: |
+          eval "$(supabase status -o env)"
+          SUPABASE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" yarn test:db
         env:
+          SUPABASE_URL: http://127.0.0.1:54321
+          MAIL_URL: http://127.0.0.1:54324
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
