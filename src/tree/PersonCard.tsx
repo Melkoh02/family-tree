@@ -1,0 +1,33 @@
+import { memo } from 'react'
+import { fullName, lifeYears } from '../family/people.ts'
+import type { PlacedPerson } from './layout/index.ts'
+import { PortraitImage } from './PortraitImage.tsx'
+
+interface PersonCardProps {
+  placed: PlacedPerson
+  isSelected: boolean
+  onSelect: (id: string) => void
+}
+
+export const PersonCard = memo(function PersonCard({ placed, isSelected, onSelect }: PersonCardProps) {
+  const { person, x, y } = placed
+  return (
+    <button
+      type="button"
+      className="card"
+      style={{ left: x, top: y }}
+      data-person={person.id}
+      aria-pressed={isSelected}
+      aria-label={[fullName(person), lifeYears(person)].filter(Boolean).join(', ')}
+      onClick={() => onSelect(person.id)}
+    >
+      <PortraitImage person={person} />
+      <span className="card-caption">
+        <strong className="card-name">
+          {person.givenName} <span className="card-family">{person.familyName}</span>
+        </strong>
+        <span className="card-years">{lifeYears(person)}</span>
+      </span>
+    </button>
+  )
+})

@@ -1,0 +1,48 @@
+import type { Family, ParentKind, Partnership, Portrait } from '../types.ts'
+import { randomPortrait } from './portraits.ts'
+import { createRandom } from './random.ts'
+
+type Dates = { from?: number; to?: number; type?: Partnership['type']; ending?: Partnership['ending'] }
+
+/** Short way to write sample families by hand. Ids are the lower-case given names. */
+export function createFamily(name: string, seed = 1) {
+  const family: Family = { name, people: [], partnerships: [], parentLinks: [] }
+  const random = createRandom(seed)
+
+  const builder = {
+    family,
+    /** `portrait: null` means no photo. Left out, a stand-in portrait is drawn. */
+    person(fullName: string, birthYear?: number, deathYear?: number, portrait?: Portrait | null) {
+      const [givenName, ...rest] = fullName.split(' ')
+      const id = givenName.toLowerCase()
+      if (family.people.some((person) => person.id === id)) throw new Error(`Two people called ${id}`)
+      const drawn = randomPortrait(random, birthYear ?? 1950)
+      family.people.push({
+        id,
+        givenName,
+        familyName: rest.join(' '),
+        birthYear,
+        deathYear,
+        portrait: portrait === null ? undefined : (portrait ?? drawn),
+      })
+      return builder
+    },
+    couple(a: string, b: string, { from, to, type = 'married', ending }: Dates = {}) {
+      family.partnerships.push({
+        id: `${a}+${b}`,
+        partnerIds: [a, b],
+        type,
+        startYear: from,
+        endYear: to,
+        ending: ending ?? (to ? 'divorced' : undefined),
+      })
+      return builder
+    },
+    children(parents: string[], children: string[], kind: ParentKind = 'birth', startYear?: number) {
+      for (const childId of children)
+        for (const parentId of parents) family.parentLinks.push({ childId, parentId, kind, startYear })
+      return builder
+    },
+  }
+  return builder
+}
