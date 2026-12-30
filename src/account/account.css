@@ -1,0 +1,130 @@
+@import '../ui/dialog.css';
+
+.account {
+  display: grid;
+  min-height: 100dvh;
+  padding: 16px;
+  place-items: center;
+}
+
+.account-page {
+  width: min(440px, 100%);
+  padding: 32px clamp(20px, 6vw, 40px) 24px;
+  background: var(--page);
+  box-shadow: 0 2px 14px #35261b33;
+}
+
+.account-prints {
+  display: flex;
+  gap: 10px;
+}
+
+.account-prints > div {
+  width: 72px;
+  padding: 5px 5px 14px;
+  background: var(--print);
+  box-shadow: 0 1px 2px #35261b55, 0 5px 12px #35261b2e;
+}
+
+.account-prints .portrait {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.account-page h1 {
+  margin: 20px 0 14px;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.account-page p {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+
+.account-page form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.account-page form p {
+  margin: 0;
+}
+
+.account-page form .button-primary {
+  width: 100%;
+}
+
+.password {
+  position: relative;
+}
+
+.password > input {
+  padding-right: 68px;
+}
+
+.password button {
+  position: absolute;
+  top: 1px;
+  right: 12px;
+}
+
+.account-page .hint {
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.account-page .field .hint {
+  margin-top: 4px;
+}
+
+.account-page .notice {
+  padding: 8px 12px;
+  border-left: 4px solid var(--rule-strong);
+  background: var(--print);
+}
+
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 20px;
+  margin-top: 16px;
+  padding-top: 6px;
+  border-top: 1px solid #d3bf9f;
+}
+
+.account-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  min-width: 0;
+  color: var(--ink-soft);
+}
+
+.account-menu > span:first-child {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Edge adds its own button for this. */
+.password input::-ms-reveal {
+  display: none;
+}
+
+/* Kept on the page while empty so that screen readers notice when it fills, but without a gap. */
+.account-page [role='alert']:empty {
+  margin-top: -14px;
+}
+
+.account-menu [role='alert']:empty {
+  margin-left: -14px;
+}

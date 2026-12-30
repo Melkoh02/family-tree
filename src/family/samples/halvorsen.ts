@@ -1,0 +1,28 @@
+import { createFamily } from './builder.ts'
+
+/** The family from the designs: a divorce, a remarriage, half-siblings and an adoption. */
+export const halvorsen = createFamily('The Halvorsen family')
+  .person('Emil Halvorsen', 'male', 1935, 2009, { sex: 'male', hairStyle: 'bald', hairColour: 'grey', skinTone: 'tone-2', clothes: 'slate', glasses: false, beard: false })
+  .person('Ruth Halvorsen', 'female', 1938, undefined, { sex: 'female', hairStyle: 'bun', hairColour: 'white', skinTone: 'tone-2', clothes: 'purple', glasses: true, beard: false })
+  .person('Kofi Mensah', 'male', 1939, undefined, { sex: 'male', hairStyle: 'short', hairColour: 'white', skinTone: 'tone-7', clothes: 'green', glasses: true, beard: false })
+  .person('Grace Mensah', 'female', 1941, 2018, { sex: 'female', hairStyle: 'curly', hairColour: 'dark-brown', skinTone: 'tone-6', clothes: 'rust', glasses: false, beard: false })
+  .person('Lars Halvorsen', 'male', 1966, undefined, { sex: 'male', hairStyle: 'short', hairColour: 'light-brown', skinTone: 'tone-2', clothes: 'blue', glasses: false, beard: true })
+  .person('Paul Novak', 'male', 1959, undefined, { sex: 'male', hairStyle: 'short', hairColour: 'grey', skinTone: 'tone-2', clothes: 'slate', glasses: false, beard: false })
+  .person('Ingrid Halvorsen', 'female', 1962, undefined, { sex: 'female', hairStyle: 'long', hairColour: 'blonde', skinTone: 'tone-2', clothes: 'teal', glasses: false, beard: false })
+  .person('Daniel Mensah', 'male', 1965, undefined, { sex: 'male', hairStyle: 'short', hairColour: 'black', skinTone: 'tone-6', clothes: 'orange', glasses: false, beard: true })
+  .person('Elif Novak', 'female', 1990, undefined, { sex: 'female', hairStyle: 'long', hairColour: 'dark-brown', skinTone: 'tone-3', clothes: 'wine', glasses: false, beard: false })
+  .person('Tomas Novak', 'male', 1989, undefined, { sex: 'male', hairStyle: 'short', hairColour: 'brown', skinTone: 'tone-2', clothes: 'slate', glasses: false, beard: false })
+  .person('Maya Mensah', 'female', 1999, undefined, { sex: 'female', hairStyle: 'curly', hairColour: 'black', skinTone: 'tone-5', clothes: 'yellow', glasses: false, beard: false })
+  .person('Leo Mensah', 'male', 2003, undefined, { sex: 'male', hairStyle: 'short', hairColour: 'black', skinTone: 'tone-3', clothes: 'green', glasses: false, beard: false })
+  .person('Noor Novak', 'female', 2021, undefined, { sex: 'female', hairStyle: 'bun', hairColour: 'dark-brown', skinTone: 'tone-3', clothes: 'rust', glasses: false, beard: false })
+  .couple('emil', 'ruth', { from: 1960 })
+  .couple('kofi', 'grace', { from: 1963 })
+  .couple('paul', 'ingrid', { from: 1987, to: 1994 })
+  .couple('ingrid', 'daniel', { from: 1997 })
+  .couple('elif', 'tomas', { from: 2018 })
+  .children(['emil', 'ruth'], ['lars', 'ingrid'])
+  .children(['kofi', 'grace'], ['daniel'])
+  .children(['paul', 'ingrid'], ['tomas'])
+  .children(['ingrid', 'daniel'], ['maya'])
+  .children(['ingrid', 'daniel'], ['leo'], 'adoptive', 2006)
+  .children(['elif', 'tomas'], ['noor']).family

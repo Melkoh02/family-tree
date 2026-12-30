@@ -1,6 +1,6 @@
 # Family tree app: plan
 
-Status: planning, 29 December 2026. No code yet. The app has no name yet; `family-tree` is a working folder name.
+Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2). Creating trees and adding, editing, linking and removing people built (milestone 3, except the phone tree below), 30 December 2026. The app has no name yet; `family-tree` is a working folder name.
 
 Designs: https://claude.ai/artifact/6HFCV12byPTtYWUYDTB1fw (row A, warm heirloom, is the chosen look)
 
@@ -16,6 +16,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 - Sign up, sign in, delete account
 - Create a tree; add, edit and remove people, partnerships and parents
 - Tree view: pan, zoom, search, and centring on any person
+- A customizable avatar for each person
 - Person profile with family grouped by partnership, and life events
 - Dates page and email reminders
 - Invites with three roles: owner, can edit, can view
@@ -24,7 +25,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 
 ### Later
 
-- Photo albums and written stories (v1 allows one portrait per person)
+- Photos of people, photo albums and written stories
 - GEDCOM import and export. The data model below is shaped so this fits.
 - Merging trees, matching with other users' trees, DNA, native apps
 
@@ -33,26 +34,29 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 | Topic | Choice | Reason |
 |---|---|---|
 | Look | A, warm heirloom: album pages, framed portraits, Newsreader type, oxblood accent | Chosen 29 December 2026 |
+| Portraits | Drawn avatars, no photos in the first versions | Chosen 29 December 2026. Nothing to upload, store or moderate |
 | Frontend | React, TypeScript, Vite | Same as your recent web projects |
-| Backend | Supabase (Postgres, auth, storage, functions) | Family links are relational, and access rules can be enforced in the database |
+| Backend | Supabase (Postgres, auth, functions) | Family links are relational, and access rules can be enforced in the database |
 | Tree drawing | HTML cards, SVG lines, `d3-zoom` for pan and zoom | Cards stay accessible and easy to style |
-| Tree layout | Our own layout code, after a trial of `elkjs` | General graph layouts tend to handle couples and remarriage poorly |
+| Tree layout | Our own layout code | Beat `elkjs` in the trial, see below |
 | Tests | Vitest, plus database access-rule tests | Relationship logic and privacy are where bugs hurt most |
-
-Backend alternative: Firebase, which `self-tracker` already uses. You know it, but checks across people, links and roles are harder to express in Firestore rules. This is the choice that is hardest to change later.
 
 ## Data model
 
 | Table | Holds |
 |---|---|
-| `trees` | Name, owner, public link on or off, link token |
-| `tree_members` | User, tree, role, and optionally which person in the tree they are |
+| `trees` | Name, owner; later the public link and its token |
+| `tree_members` | User, tree, role (editor or viewer); later which person in the tree they are |
 | `invites` | Email, role, hashed token, expiry |
-| `people` | Names, birth and death dates and places, living status, portrait |
+| `people` | Names, birth and death dates and places, living status, avatar |
 | `partnerships` | Two people, type (married, partners), start, end, how it ended |
 | `parent_links` | Child, parent, kind (birth, adoptive, step, foster), start date |
 | `life_events` | Person, date, title, note |
 | `reminder_settings` | User, tree, which dates, how far ahead, time zone |
+
+An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes, glasses and beard. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
+
+The five tables that hold a tree exist: `trees`, `tree_members`, `people`, `partnerships` and `parent_links`. The rest come with the milestone that needs them.
 
 Rules that keep this sound:
 
@@ -62,7 +66,8 @@ Rules that keep this sound:
 - **Dates can be partial.** Year, month and day are separate, with a marker for exact, about, before or after. Reminders need a day and month.
 - **Every row belongs to one tree.** Links can only join people in the same tree.
 - **Nobody can be their own ancestor.** The database rejects it.
-- **Removing a person is reversible for 30 days.**
+- **Removing a person is reversible for 30 days.** Viewers stop seeing them at once. Clearing them out after 30 days still needs a scheduled job.
+- **An account that owns a tree cannot be deleted.** Account deletion must first delete the tree or hand it over, so relatives never lose a shared tree by surprise.
 
 ## Privacy
 
@@ -70,7 +75,7 @@ Users enter details about relatives who never signed up, including children. Thi
 
 - Trees are private by default.
 - People count as living unless they have a death date, are marked as deceased, or were born over 110 years ago.
-- The public link is served by a function that removes living people's names, photos and dates before sending anything. Hiding them in the page is not enough.
+- The public link is served by a function that removes living people's names, avatars and dates before sending anything. Hiding them in the page is not enough.
 - Public pages ask search engines not to index them.
 - Anyone can request removal of their own details, even without an account.
 - Export and full deletion are in version 1.
@@ -86,7 +91,7 @@ Users enter details about relatives who never signed up, including children. Thi
 | Dates | List, month calendar, reminder settings | List |
 | Sharing | Members, invites, public link preview | Stacked |
 
-Not drawn yet: a person without a photo, sign-up, the first empty tree, tree list, edit person, zoom controls, error states, and the stacked phone screens.
+The person's page became a panel beside the tree, or below it on a phone. Phones still show the same tree as desktops instead of one person at a time.
 
 ## Build order
 
@@ -99,20 +104,40 @@ Each milestone ends with something you can use and check.
 5. **Sharing and privacy.** Invites, roles, public link, export, deletion, removal requests.
 6. **Launch readiness.** First-use flow, abuse limits, accessibility pass, backups with a tested restore, legal pages.
 
+## What the tree trial showed
+
+Both layouts drew the same sample families. For 500 people:
+
+| | Our layout | `elkjs` |
+|---|---|---|
+| Couples standing side by side | 152 of 152 | 99 of 152 |
+| Places where lines of different families cross | 70 | 629 |
+| Time to lay out | about 0.1 s | about 2 s |
+
+- **Hard families work.** Three marriages, two sets of parents, cousins who marry and marriages a generation apart all draw without shared lines or lines over cards. Tests check this on every sample and on generated families.
+- **Panning and zooming stay smooth** with 500 people: about 12 ms a frame on the development machine. Not yet measured on a real phone.
+- **A whole tree of 500 is not readable.** It is about 30,000 px wide and fits the screen only at 5% zoom. Large trees should open on one person's close family (15 people for a typical person), with the whole tree as an option. Close family includes all descendants, so an early ancestor can still bring in hundreds.
+- **Zoomed out, cards show less but larger**: first names only, then avatars only.
+
+## Before inviting anyone
+
+- **Set up an email service.** Supabase's own only sends a few emails an hour, and only to people on the project's team, so nobody else can confirm an account.
+- Set the project's site address to the real one, and its shortest password to 8 characters.
+- Replace the database password.
+
 ## Main risks
 
 | Risk | Response |
 |---|---|
-| Tangled trees are unreadable | Milestone 1, and centring on one person when a tree is large |
-| Portrait cards are tall, so fewer people fit on screen | Test the album look in milestone 1, with smaller cards when zoomed out |
-| Many people have no photo | Design a good-looking empty portrait before milestone 3 |
+| Tangled trees are unreadable | Open large trees on one person's close family |
+| Portrait cards are tall, so fewer people fit on screen | Cards show only a name or avatar when zoomed out |
+| Avatars cannot match everyone | Add hair styles and other options as people ask; initials always work |
 | Private details leak | Rules in the database, tests for every role, server-side removal |
 | Two relatives edit the same person | Detect the conflict and show both versions, never silently overwrite |
 | Reminder emails land in spam | Verified sending domain, unsubscribe link, one digest rather than many emails |
 
 ## Still open
 
-- Supabase or Firebase
 - App name and domain
-- Free, paid or both; this sets limits on people, storage and emails
+- Free, paid or both; this sets limits on people and emails
 - Launch countries and languages; name order and date formats depend on it

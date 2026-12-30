@@ -1,0 +1,225 @@
+.tree {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tree-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.tree-viewport:active {
+  cursor: grabbing;
+}
+
+.tree-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  --line-width: 2px;
+}
+
+/* Lines */
+
+.lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lines path {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: var(--line-width);
+}
+
+.lines path[data-dashed] {
+  stroke-dasharray: 6 5;
+}
+
+.lines .line-selected {
+  stroke: var(--accent);
+  stroke-width: calc(var(--line-width) * 1.5);
+}
+
+.lines .line-break {
+  stroke: var(--page);
+  stroke-width: calc(var(--line-width) + 8px);
+}
+
+.line-label {
+  position: absolute;
+  max-width: 116px;
+  padding: 0 6px;
+  background: var(--page);
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 22px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.line-label[data-narrow] {
+  width: 72px;
+  padding: 0;
+  line-height: 18px;
+  text-align: center;
+  white-space: normal;
+}
+
+/* Cards */
+
+.card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 116px;
+  height: 172px;
+  padding: 6px;
+  border: 0;
+  background: var(--print);
+  box-shadow: 0 1px 2px #35261b55, 0 5px 12px #35261b2e;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.card[aria-pressed='true'] {
+  outline: 3px solid var(--accent);
+}
+
+.card:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.portrait {
+  display: block;
+  flex: none;
+  width: 104px;
+  height: 106px;
+}
+
+.portrait-empty {
+  display: grid;
+  place-items: center;
+  /* Photo corners around an empty space on the page. */
+  --corner: var(--rule) 0 11px, transparent 11px;
+  background:
+    linear-gradient(135deg, var(--corner)),
+    linear-gradient(225deg, var(--corner)),
+    linear-gradient(45deg, var(--corner)),
+    linear-gradient(315deg, var(--corner)),
+    #e6d7ba;
+  color: var(--ink-soft);
+  font-size: 38px;
+  line-height: 1;
+}
+
+.card-caption {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  font-size: 15px;
+  line-height: 1.1;
+}
+
+.card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.card-years {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.card[aria-pressed='true'] .card-name {
+  color: var(--accent);
+}
+
+/* Zoomed out, a card shows less but larger. */
+
+.tree-content:not([data-detail='full']) :is(.card-family, .card-years, .line-label) {
+  display: none;
+}
+
+.tree-content[data-detail='name'] .card-name {
+  font-size: 27px;
+  -webkit-line-clamp: 1;
+}
+
+.tree-content[data-detail='portrait'] .card {
+  box-shadow: none;
+}
+
+.tree-content[data-detail='portrait'] .card-caption {
+  display: none;
+}
+
+.tree-content[data-detail='portrait'] .portrait {
+  height: 160px;
+}
+
+.tree-content[data-detail='portrait'] .portrait-empty {
+  font-size: 60px;
+}
+
+/* Bar under the tree */
+
+.tree-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 6px 20px;
+  border-top: 1px solid #d3bf9f;
+}
+
+.tree-bar p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zoom-controls output {
+  min-width: 52px;
+  text-align: center;
+}
+
+.zoom-controls button {
+  min-width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.zoom-controls button[aria-label] {
+  font-size: 26px;
+  line-height: 1;
+}
