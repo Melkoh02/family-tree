@@ -130,7 +130,7 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     const strip = (text: string) => {
       const file = JSON.parse(text) as { people: { id: string }[] }
       // Ids are new, so compare them by position.
-      return file.people.reduce((result, { id }, i) => result.replaceAll(id, `person-${i}`), JSON.stringify({ ...file, savedAt: undefined, partnerships: undefined, parentLinks: undefined }))
+      return { ...file, people: file.people.map((person, i) => ({ ...person, id: i })), savedAt: undefined, partnerships: undefined, parentLinks: undefined }
     }
     const links = ({ people, partnerships, parentLinks }: ReturnType<typeof readTree>) => {
       const at = (id: string) => people.findIndex((person) => person.id === id)
@@ -140,7 +140,7 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
       const original = readTree(writeTree(family))
       const id = await createTreeFrom(owner.db, original)
       const copy = (await loadTree(owner.db, id, owner.id))!.family
-      expect(strip(writeTree(copy))).toBe(strip(writeTree(original)))
+      expect(strip(writeTree(copy))).toEqual(strip(writeTree(original)))
       expect(links(copy)).toEqual(links(original))
       await deleteTree(owner.db, id)
     }
