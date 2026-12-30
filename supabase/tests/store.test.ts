@@ -4,10 +4,12 @@ import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { PersonDetails } from '../../src/family/types.ts'
 import {
-  addLinks, addPerson, ConflictError, createTree, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
+  addLinks, addPerson, ConflictError, createTree, createTreeFrom, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
   savePartnership, savePerson, treeMessage,
 } from '../../src/trees/store.ts'
 import { listMembers, removeMember, setMemberRole, shareTree } from '../../src/trees/sharing.ts'
+import { readTree, writeTree } from '../../src/trees/treeFile.ts'
+import { samples } from '../../src/family/samples/index.ts'
 import { databaseUrl } from './database.ts'
 
 const { SUPABASE_URL: url, SUPABASE_KEY: key } = process.env
@@ -122,6 +124,34 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     await expect(shareTree(viewer.db, tree, owner.email, 'editor')).rejects.toMatchObject({ code: '42501' })
     await removeMember(viewer.db, tree, viewer.id)
     expect(await loadTree(viewer.db, tree, viewer.id)).toBeUndefined()
+  })
+
+  it('brings back a downloaded tree, in the same order', async () => {
+    const strip = (text: string) => {
+      const file = JSON.parse(text) as { people: { id: string }[] }
+      // Ids are new, so compare them by position.
+      return file.people.reduce((result, { id }, i) => result.replaceAll(id, `person-${i}`), JSON.stringify({ ...file, savedAt: undefined, partnerships: undefined, parentLinks: undefined }))
+    }
+    const links = ({ people, partnerships, parentLinks }: ReturnType<typeof readTree>) => {
+      const at = (id: string) => people.findIndex((person) => person.id === id)
+      return [partnerships.map((link) => [...link.partnerIds.map(at), link.startYear, link.ending]), parentLinks.map((link) => [at(link.childId), at(link.parentId), link.kind, link.startYear])]
+    }
+    for (const { family } of samples) {
+      const original = readTree(writeTree(family))
+      const id = await createTreeFrom(owner.db, original)
+      const copy = (await loadTree(owner.db, id, owner.id))!.family
+      expect(strip(writeTree(copy))).toBe(strip(writeTree(original)))
+      expect(links(copy)).toEqual(links(original))
+      await deleteTree(owner.db, id)
+    }
+  })
+
+  it('leaves no half tree behind when a file has a loop', async () => {
+    const before = await listTrees(owner.db, owner.id)
+    const people = ['a', 'b'].map((id) => ({ id, givenName: id, familyName: '' }))
+    const parentLinks = [{ childId: 'a', parentId: 'b', kind: 'birth' as const }, { childId: 'b', parentId: 'a', kind: 'birth' as const }]
+    expect(await createTreeFrom(owner.db, { name: 'Loop', people, partnerships: [], parentLinks }).catch(treeMessage)).toContain('own ancestor')
+    expect(await listTrees(owner.db, owner.id)).toEqual(before)
   })
 
   it('loads more people than the API returns at once', async () => {
