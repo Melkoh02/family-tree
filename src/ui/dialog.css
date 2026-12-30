@@ -1,0 +1,153 @@
+.dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  background: var(--page);
+  box-shadow: 0 4px 30px #35261b80;
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: #35261b80;
+}
+
+.form-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px);
+}
+
+.form-dialog h2 {
+  margin: 0;
+  padding: 22px clamp(16px, 5vw, 28px) 12px;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 4px clamp(16px, 5vw, 28px) 20px;
+  overflow-y: auto;
+}
+
+.dialog-body p {
+  margin: 0;
+}
+
+.dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  padding: 14px clamp(16px, 5vw, 28px);
+  border-top: 1px solid #d3bf9f;
+}
+
+.dialog-footer .link-button {
+  margin-right: auto;
+}
+
+.dialog-footer [role='alert'] {
+  flex-basis: 100%;
+}
+
+.dialog-footer [role='alert']:empty {
+  margin-top: -8px;
+}
+
+.dialog-footer .error {
+  margin: 0;
+}
+
+/* Form controls */
+
+.field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.field :is(input, select) {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: var(--print);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.field-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field-group legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.date-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.6fr) minmax(0, 1.3fr) minmax(0, 0.8fr);
+  gap: 8px;
+}
+
+.date-parts .field {
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.date-parts :is(input, select) {
+  padding: 0 8px;
+  font-size: 17px;
+}
+
+@media (max-width: 460px) {
+  .date-parts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.error {
+  padding: 8px 12px;
+  border-left: 4px solid var(--accent);
+  background: var(--print);
+}

@@ -1,6 +1,6 @@
 # Family tree app: plan
 
-Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2), 30 December 2026. The app has no name yet; `family-tree` is a working folder name.
+Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2). Creating trees and adding, editing, linking and removing people built (milestone 3, except the phone tree below), 30 December 2026. The app has no name yet; `family-tree` is a working folder name.
 
 Designs: https://claude.ai/artifact/6HFCV12byPTtYWUYDTB1fw (row A, warm heirloom, is the chosen look)
 
@@ -91,7 +91,7 @@ Users enter details about relatives who never signed up, including children. Thi
 | Dates | List, month calendar, reminder settings | List |
 | Sharing | Members, invites, public link preview | Stacked |
 
-Not drawn yet: the first empty tree, tree list, edit person, error states, and the stacked phone screens.
+The person's page became a panel beside the tree, or below it on a phone. Phones still show the same tree as desktops instead of one person at a time.
 
 ## Build order
 
@@ -123,7 +123,7 @@ Both layouts drew the same sample families. For 500 people:
 
 - **Set up an email service.** Supabase's own only sends a few emails an hour, and only to people on the project's team, so nobody else can confirm an account.
 - Set the project's site address to the real one, and its shortest password to 8 characters.
-- Replace the database password, and apply the migrations.
+- Replace the database password.
 
 ## Main risks
 

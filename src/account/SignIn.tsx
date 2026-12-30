@@ -5,6 +5,9 @@ import { PasswordField } from './PasswordField.tsx'
 import { openedFromBadLink } from './supabase.ts'
 import { useSubmit } from './useSubmit.ts'
 
+/** Where emailed links lead: this page, wherever it is hosted. */
+const appAddress = () => location.origin + location.pathname
+
 type Mode = 'signIn' | 'signUp' | 'reset'
 
 const TEXT = {
@@ -74,13 +77,13 @@ function SignInForm({ mode, auth, onSent, onForgot }: SignInFormProps) {
   const [wasResent, setWasResent] = useState(false)
   const { onSubmit, isSending, error, message } = useSubmit((values) => {
     setWasResent(false)
-    if (mode === 'signUp') return auth.signUp({ ...values, options: { emailRedirectTo: location.origin } })
-    if (mode === 'reset') return auth.resetPasswordForEmail(values.email, { redirectTo: location.origin })
+    if (mode === 'signUp') return auth.signUp({ ...values, options: { emailRedirectTo: appAddress() } })
+    if (mode === 'reset') return auth.resetPasswordForEmail(values.email, { redirectTo: appAddress() })
     return auth.signInWithPassword(values)
   }, onSent)
 
   const resend = async () => {
-    const { error: failed } = await auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: location.origin } })
+    const { error: failed } = await auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: appAddress() } })
     if (!failed) setWasResent(true)
   }
 

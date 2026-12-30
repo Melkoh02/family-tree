@@ -48,12 +48,32 @@ body {
   padding: 0 clamp(8px, 3.125vw, 40px) clamp(8px, 2vw, 24px);
 }
 
+.app-scrolls {
+  height: auto;
+  min-height: 100dvh;
+}
+
+.app-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 24px;
+  padding-top: 4px;
+}
+
+.app-nav > a {
+  padding: 10px 0;
+  color: var(--accent);
+  text-underline-offset: 4px;
+}
+
 .app-header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 32px;
-  padding: 16px 0 14px;
+  padding: 4px 0 14px;
 }
 
 .app-header h1 {
@@ -165,6 +185,30 @@ body {
 
 .focus-bar strong {
   color: var(--ink);
+}
+
+.tree-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-left: auto;
+}
+
+.tree-and-person {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 760px) {
+  .tree-and-person {
+    flex-direction: column;
+  }
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: 15px;
 }
 
 .link-button {

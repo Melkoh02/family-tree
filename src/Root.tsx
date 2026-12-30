@@ -4,24 +4,28 @@ import { NewPassword } from './account/NewPassword.tsx'
 import { SignIn } from './account/SignIn.tsx'
 import { openedToResetPassword, supabase } from './account/supabase.ts'
 import { useSession } from './account/useSession.ts'
-import { App } from './App.tsx'
 import { samples } from './family/samples/index.ts'
+import { SamplesPage } from './SamplesPage.tsx'
+import { TreePage } from './trees/TreePage.tsx'
+import { TreesPage } from './trees/TreesPage.tsx'
+import { treeInRoute, useRoute } from './ui/useRoute.ts'
 
-/** Decides between signing in and the tree. Until trees can be saved, everyone sees the samples. */
+/** Decides which page to show from the address and whether someone is signed in. */
 export function Root() {
   const session = useSession()
+  const route = useRoute()
   const [isResetting, setIsResetting] = useState(openedToResetPassword)
-  const [isVisiting, setIsVisiting] = useState(() => samples.some(({ id }) => `#${id}` === location.hash))
+  const sample = samples.find(({ id }) => id === route)
 
-  if (!supabase) return <App />
+  if (!supabase) return <SamplesPage key={sample?.id} sample={sample ?? samples[0]} navigation={null} />
   if (session === undefined) return null
   if (session && isResetting) return <NewPassword auth={supabase.auth} onDone={() => setIsResetting(false)} />
-  if (session) return <App account={<AccountMenu auth={supabase.auth} email={session.user.email} />} />
-  if (!isVisiting) return <SignIn auth={supabase.auth} onSeeSamples={() => setIsVisiting(true)} />
 
-  const leaveSamples = () => {
-    history.replaceState(null, '', location.pathname)
-    setIsVisiting(false)
-  }
-  return <App account={<button type="button" className="link-button" onClick={leaveSamples}>Sign in</button>} />
+  const account = session && <AccountMenu auth={supabase.auth} email={session.user.email} />
+  if (sample) return <SamplesPage key={sample.id} sample={sample} navigation={<><a href="#">{session ? 'Your trees' : 'Sign in'}</a>{account}</>} />
+  if (!session) return <SignIn auth={supabase.auth} onSeeSamples={() => (location.hash = samples[0].id)} />
+
+  const treeId = treeInRoute(route)
+  if (treeId) return <TreePage key={treeId} db={supabase} treeId={treeId} userId={session.user.id} navigation={<><a href="#">Your trees</a>{account}</>} />
+  return <TreesPage db={supabase} userId={session.user.id} navigation={<><a href={`#${samples[0].id}`}>Sample families</a>{account}</>} />
 }

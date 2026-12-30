@@ -11,6 +11,11 @@ const READABLE_SCALE = 0.3
 const START_SCALE = 0.75
 const EDGE = 200
 
+function isInside(element: Element, container: Element): boolean {
+  const [inner, outer] = [element.getBoundingClientRect(), container.getBoundingClientRect()]
+  return inner.left >= outer.left && inner.right <= outer.right && inner.top >= outer.top && inner.bottom <= outer.bottom
+}
+
 const detailAt = (scale: number) => (scale >= 0.65 ? 'full' : scale >= READABLE_SCALE ? 'name' : 'portrait')
 const duration = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350)
 
@@ -79,6 +84,24 @@ export function useTreeZoom(viewportRef: RefObject<HTMLDivElement | null>, conte
     moveTo(whole.k >= READABLE_SCALE || !start ? whole : (centredOn(start, START_SCALE) ?? whole), false)
   }, [layout, viewKey, fitted, centredOn, moveTo])
 
+  // When the space for the tree changes, keep its middle in the middle, and the chosen person in view.
+  useEffect(() => {
+    const viewport = viewportRef.current!
+    let [width, height] = [viewport.clientWidth, viewport.clientHeight]
+    const observer = new ResizeObserver(() => {
+      const [nextWidth, nextHeight] = [viewport.clientWidth, viewport.clientHeight]
+      if (nextWidth === width && nextHeight === height) return
+      const { x, y, k } = transform.current
+      moveTo(zoomIdentity.translate(x + (nextWidth - width) / 2, y + (nextHeight - height) / 2).scale(k), false)
+      ;[width, height] = [nextWidth, nextHeight]
+      const chosen = focusRef.current && viewport.querySelector(`[data-person="${CSS.escape(focusRef.current)}"]`)
+      const next = chosen && !isInside(chosen, viewport) && centredOn(focusRef.current!, k)
+      if (next) moveTo(next, false)
+    })
+    observer.observe(viewport)
+    return () => observer.disconnect()
+  }, [viewportRef, centredOn, moveTo])
+
   // Moving with the keyboard brings the focused card into view.
   useEffect(() => {
     const viewport = viewportRef.current!
@@ -86,9 +109,7 @@ export function useTreeZoom(viewportRef: RefObject<HTMLDivElement | null>, conte
       const card = (event.target as Element).closest<HTMLElement>('[data-person]')
       viewport.scrollTo(0, 0)
       if (!card?.matches(':focus-visible')) return
-      const [cardBox, box] = [card.getBoundingClientRect(), viewport.getBoundingClientRect()]
-      const isVisible = cardBox.left >= box.left && cardBox.right <= box.right && cardBox.top >= box.top && cardBox.bottom <= box.bottom
-      if (isVisible) return
+      if (isInside(card, viewport)) return
       const next = centredOn(card.dataset.person!, transform.current.k)
       if (next) moveTo(next, true)
     }

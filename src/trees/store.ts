@@ -1,0 +1,265 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Avatar } from '../avatar/avatar.ts'
+import type { Precision } from '../family/dates.ts'
+import type { Family, ParentKind, ParentLink, Partnership, Person, PersonDetails } from '../family/types.ts'
+
+export type Role = 'owner' | 'editor' | 'viewer'
+
+export interface TreeSummary {
+  id: string
+  name: string
+  role: Role
+  peopleCount: number
+}
+
+export interface Tree {
+  id: string
+  role: Role
+  family: Family
+  /** People who can still be brought back. */
+  removed: Person[]
+}
+
+export type NewPartnership = Omit<Partnership, 'id'>
+export type NewParentLink = Pick<ParentLink, 'childId' | 'parentId' | 'kind'>
+
+/** Links to add to a tree. One call adds one sort, so that it is saved whole or not at all. */
+export type NewLinks = { partnership: NewPartnership } | { parentLinks: NewParentLink[] }
+
+/** Someone else saved the same person first. */
+export class ConflictError extends Error {}
+
+type DateColumns<Name extends string> = Record<`${Name}_year` | `${Name}_month` | `${Name}_day`, number | null> & Record<`${Name}_precision`, Precision>
+
+type PersonRow = DateColumns<'birth'> &
+  DateColumns<'death'> & {
+    id: string
+    given_name: string
+    family_name: string
+    birth_place: string
+    death_place: string
+    is_deceased: boolean
+    avatar: Avatar | null
+    removed_at: string | null
+    updated_at: string
+  }
+
+type PartnershipRow = DateColumns<'start'> &
+  DateColumns<'end'> & { id: string; person_a_id: string; person_b_id: string; type: Partnership['type']; ending: Partnership['ending'] | null }
+
+interface ParentLinkRow {
+  id: string
+  child_id: string
+  parent_id: string
+  kind: ParentKind
+  start_year: number | null
+}
+
+const toPerson = (row: PersonRow): Person => ({
+  id: row.id,
+  givenName: row.given_name,
+  familyName: row.family_name,
+  birthYear: row.birth_year ?? undefined,
+  birthMonth: row.birth_month ?? undefined,
+  birthDay: row.birth_day ?? undefined,
+  birthPrecision: row.birth_precision,
+  birthPlace: row.birth_place,
+  deathYear: row.death_year ?? undefined,
+  deathMonth: row.death_month ?? undefined,
+  deathDay: row.death_day ?? undefined,
+  deathPrecision: row.death_precision,
+  deathPlace: row.death_place,
+  isDeceased: row.is_deceased,
+  avatar: row.avatar ?? undefined,
+  updatedAt: row.updated_at,
+})
+
+const fromPerson = (person: PersonDetails) => ({
+  given_name: person.givenName,
+  family_name: person.familyName,
+  birth_year: person.birthYear ?? null,
+  birth_month: person.birthMonth ?? null,
+  birth_day: person.birthDay ?? null,
+  birth_precision: person.birthPrecision ?? 'exact',
+  birth_place: person.birthPlace ?? '',
+  death_year: person.deathYear ?? null,
+  death_month: person.deathMonth ?? null,
+  death_day: person.deathDay ?? null,
+  death_precision: person.deathPrecision ?? 'exact',
+  death_place: person.deathPlace ?? '',
+  is_deceased: person.isDeceased ?? false,
+})
+
+const toPartnership = (row: PartnershipRow): Partnership => ({
+  id: row.id,
+  partnerIds: [row.person_a_id, row.person_b_id],
+  type: row.type,
+  startYear: row.start_year ?? undefined,
+  startMonth: row.start_month ?? undefined,
+  startDay: row.start_day ?? undefined,
+  startPrecision: row.start_precision,
+  endYear: row.end_year ?? undefined,
+  endMonth: row.end_month ?? undefined,
+  endDay: row.end_day ?? undefined,
+  endPrecision: row.end_precision,
+  ending: row.ending ?? undefined,
+})
+
+const fromPartnership = (partnership: Omit<NewPartnership, 'partnerIds'>) => ({
+  type: partnership.type,
+  start_year: partnership.startYear ?? null,
+  start_month: partnership.startMonth ?? null,
+  start_day: partnership.startDay ?? null,
+  start_precision: partnership.startPrecision ?? 'exact',
+  end_year: partnership.endYear ?? null,
+  end_month: partnership.endMonth ?? null,
+  end_day: partnership.endDay ?? null,
+  end_precision: partnership.endPrecision ?? 'exact',
+  ending: partnership.ending ?? null,
+})
+
+interface Result<T> {
+  data: T
+  error: { message: string } | null
+}
+
+async function unwrap<T>(request: PromiseLike<Result<T>>): Promise<T> {
+  const { data, error } = await request
+  if (error) throw error
+  return data
+}
+
+/** The API returns at most this many rows at a time. */
+const PAGE_SIZE = 1000
+
+async function loadRows<Row>(db: SupabaseClient, table: string, treeId: string): Promise<Row[]> {
+  const rows: Row[] = []
+  for (;;) {
+    const page = await unwrap(
+      db.from(table).select('*').eq('tree_id', treeId).order('created_at').order('id').range(rows.length, rows.length + PAGE_SIZE - 1),
+    )
+    rows.push(...(page as Row[]))
+    if (page!.length < PAGE_SIZE) return rows
+  }
+}
+
+/** A change that touched nothing means the row is gone, or this person may not change it. */
+async function changeOne(request: PromiseLike<Result<unknown[] | null>>): Promise<void> {
+  if ((await unwrap(request))?.length !== 1) throw new Error('Nothing was changed')
+}
+
+const TREE_COLUMNS = 'id, name, owner_id, tree_members (user_id, role)'
+
+interface TreeRow {
+  id: string
+  name: string
+  owner_id: string
+  tree_members: { user_id: string; role: 'editor' | 'viewer' }[]
+}
+
+const roleIn = (tree: TreeRow, userId: string): Role =>
+  tree.owner_id === userId ? 'owner' : (tree.tree_members.find((member) => member.user_id === userId)?.role ?? 'viewer')
+
+export async function listTrees(db: SupabaseClient, userId: string): Promise<TreeSummary[]> {
+  const rows = await unwrap(db.from('trees').select(`${TREE_COLUMNS}, people (count)`).is('people.removed_at', null).order('created_at'))
+  return (rows as unknown as (TreeRow & { people: { count: number }[] })[]).map((tree) => ({
+    id: tree.id,
+    name: tree.name,
+    role: roleIn(tree, userId),
+    peopleCount: tree.people[0]?.count ?? 0,
+  }))
+}
+
+/** A tree and everyone in it, or undefined if it does not exist or is not shared with this user. */
+export async function loadTree(db: SupabaseClient, treeId: string, userId: string): Promise<Tree | undefined> {
+  const [tree, people, partnerships, parentLinks] = await Promise.all([
+    unwrap(db.from('trees').select(TREE_COLUMNS).eq('id', treeId).maybeSingle()),
+    loadRows<PersonRow>(db, 'people', treeId),
+    loadRows<PartnershipRow>(db, 'partnerships', treeId),
+    loadRows<ParentLinkRow>(db, 'parent_links', treeId),
+  ])
+  if (!tree) return undefined
+  const row = tree as unknown as TreeRow
+
+  // Links to removed people stay, so that bringing someone back also brings back their place in the tree.
+  const present = new Set(people.filter((person) => !person.removed_at).map(({ id }) => id))
+  return {
+    id: row.id,
+    role: roleIn(row, userId),
+    family: {
+      name: row.name,
+      people: people.filter(({ id }) => present.has(id)).map(toPerson),
+      partnerships: partnerships.filter((link) => present.has(link.person_a_id) && present.has(link.person_b_id)).map(toPartnership),
+      parentLinks: parentLinks
+        .filter((link) => present.has(link.child_id) && present.has(link.parent_id))
+        .map((link) => ({ id: link.id, childId: link.child_id, parentId: link.parent_id, kind: link.kind, startYear: link.start_year ?? undefined })),
+    },
+    removed: people.filter(({ removed_at: removedAt }) => removedAt).map(toPerson),
+  }
+}
+
+export async function createTree(db: SupabaseClient, name: string): Promise<string> {
+  return (await unwrap(db.from('trees').insert({ name }).select('id').single()))!.id
+}
+
+export const renameTree = (db: SupabaseClient, treeId: string, name: string) =>
+  changeOne(db.from('trees').update({ name }).eq('id', treeId).select('id'))
+
+export const deleteTree = (db: SupabaseClient, treeId: string) => changeOne(db.from('trees').delete().eq('id', treeId).select('id'))
+
+export async function addLinks(db: SupabaseClient, treeId: string, links: NewLinks): Promise<void> {
+  if ('partnership' in links) {
+    const { partnerIds, ...rest } = links.partnership
+    await unwrap(db.from('partnerships').insert({ tree_id: treeId, person_a_id: partnerIds[0], person_b_id: partnerIds[1], ...fromPartnership(rest) }))
+  } else {
+    const rows = links.parentLinks.map(({ childId, parentId, kind }) => ({ tree_id: treeId, child_id: childId, parent_id: parentId, kind }))
+    if (rows.length > 0) await unwrap(db.from('parent_links').insert(rows))
+  }
+}
+
+/** Adds someone together with their links. If the links fail, the person does not stay behind on their own. */
+export async function addPerson(db: SupabaseClient, treeId: string, id: string, person: PersonDetails, links?: NewLinks): Promise<void> {
+  await unwrap(db.from('people').insert({ id, tree_id: treeId, ...fromPerson(person) }))
+  if (!links) return
+  try {
+    await addLinks(db, treeId, links)
+  } catch (error) {
+    await removePerson(db, id).catch(() => undefined)
+    throw error
+  }
+}
+
+/** Saves someone's details, unless they changed since `person` was loaded. */
+export async function savePerson(db: SupabaseClient, { id, updatedAt }: Person, details: PersonDetails): Promise<void> {
+  const saved = await unwrap(db.from('people').update(fromPerson(details)).eq('id', id).eq('updated_at', updatedAt!).select('id'))
+  if (saved?.length !== 1) throw new ConflictError()
+}
+
+export const saveAvatar = (db: SupabaseClient, id: string, avatar: Avatar | undefined) =>
+  changeOne(db.from('people').update({ avatar: avatar ?? null }).eq('id', id).select('id'))
+
+export const removePerson = (db: SupabaseClient, id: string) =>
+  changeOne(db.from('people').update({ removed_at: new Date().toISOString() }).eq('id', id).select('id'))
+
+export const restorePerson = (db: SupabaseClient, id: string) => changeOne(db.from('people').update({ removed_at: null }).eq('id', id).select('id'))
+
+export const savePartnership = (db: SupabaseClient, id: string, partnership: Omit<NewPartnership, 'partnerIds'>) =>
+  changeOne(db.from('partnerships').update(fromPartnership(partnership)).eq('id', id).select('id'))
+
+export const deletePartnership = (db: SupabaseClient, id: string) => changeOne(db.from('partnerships').delete().eq('id', id).select('id'))
+
+export const saveParentKind = (db: SupabaseClient, id: string, kind: ParentKind) =>
+  changeOne(db.from('parent_links').update({ kind }).eq('id', id).select('id'))
+
+export const deleteParentLink = (db: SupabaseClient, id: string) => changeOne(db.from('parent_links').delete().eq('id', id).select('id'))
+
+/** What to tell someone when loading or saving fails. */
+export function treeMessage(error: unknown): string {
+  if (error instanceof ConflictError) return 'Someone else changed this person while you were editing. Close this and open it again to see their changes.'
+  const { code, message = '' } = (error ?? {}) as { code?: string; message?: string }
+  if (message.includes('own ancestor')) return 'That would make someone their own ancestor. Check who is the parent and who is the child.'
+  if (code === '23505') return 'They are already linked that way.'
+  if (code === '42501') return 'You can’t change this tree.'
+  if (/failed to fetch|networkerror|load failed/i.test(message)) return 'We can’t reach the server. Check your connection and try again.'
+  return 'Something went wrong. Try again.'
+}

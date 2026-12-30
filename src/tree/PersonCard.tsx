@@ -24,7 +24,9 @@ export const PersonCard = memo(function PersonCard({ placed, isSelected, onSelec
       <PersonPortrait person={person} />
       <span className="card-caption">
         <strong className="card-name">
-          {person.givenName} <span className="card-family">{person.familyName}</span>
+          {person.givenName || person.familyName ? (
+            <>{person.givenName} <span className="card-family">{person.familyName}</span></>
+          ) : 'Unknown'}
         </strong>
         <span className="card-years">{lifeYears(person)}</span>
       </span>
