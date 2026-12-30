@@ -1,4 +1,4 @@
-# Family tree
+# Kin
 
 A web app for building and sharing family trees. See [PLAN.md](PLAN.md) for scope, data model and build order.
 
