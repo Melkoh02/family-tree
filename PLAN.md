@@ -1,6 +1,6 @@
 # Family tree app: plan
 
-Status: tree trial built (milestone 1), 29 December 2026. The app has no name yet; `family-tree` is a working folder name.
+Status: tree trial built (milestone 1). Database tables and access rules built and tested (part of milestone 2), 30 December 2026. The app has no name yet; `family-tree` is a working folder name.
 
 Designs: https://claude.ai/artifact/6HFCV12byPTtYWUYDTB1fw (row A, warm heirloom, is the chosen look)
 
@@ -41,14 +41,12 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 | Tree layout | Our own layout code | Beat `elkjs` in the trial, see below |
 | Tests | Vitest, plus database access-rule tests | Relationship logic and privacy are where bugs hurt most |
 
-Backend alternative: Firebase, which `self-tracker` already uses. You know it, but checks across people, links and roles are harder to express in Firestore rules. This is the choice that is hardest to change later.
-
 ## Data model
 
 | Table | Holds |
 |---|---|
-| `trees` | Name, owner, public link on or off, link token |
-| `tree_members` | User, tree, role, and optionally which person in the tree they are |
+| `trees` | Name, owner; later the public link and its token |
+| `tree_members` | User, tree, role (editor or viewer); later which person in the tree they are |
 | `invites` | Email, role, hashed token, expiry |
 | `people` | Names, birth and death dates and places, living status, avatar |
 | `partnerships` | Two people, type (married, partners), start, end, how it ended |
@@ -58,6 +56,8 @@ Backend alternative: Firebase, which `self-tracker` already uses. You know it, b
 
 An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes, glasses and beard. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
 
+The five tables that hold a tree exist: `trees`, `tree_members`, `people`, `partnerships` and `parent_links`. The rest come with the milestone that needs them.
+
 Rules that keep this sound:
 
 - **Parents are linked one by one, not as a couple.** A child can have two birth parents and two adoptive parents, or just one known parent.
@@ -66,7 +66,8 @@ Rules that keep this sound:
 - **Dates can be partial.** Year, month and day are separate, with a marker for exact, about, before or after. Reminders need a day and month.
 - **Every row belongs to one tree.** Links can only join people in the same tree.
 - **Nobody can be their own ancestor.** The database rejects it.
-- **Removing a person is reversible for 30 days.**
+- **Removing a person is reversible for 30 days.** Viewers stop seeing them at once. Clearing them out after 30 days still needs a scheduled job.
+- **An account that owns a tree cannot be deleted.** Account deletion must first delete the tree or hand it over, so relatives never lose a shared tree by surprise.
 
 ## Privacy
 
@@ -131,7 +132,6 @@ Both layouts drew the same sample families. For 500 people:
 
 ## Still open
 
-- Supabase or Firebase
 - App name and domain
 - Free, paid or both; this sets limits on people and emails
 - Launch countries and languages; name order and date formats depend on it

@@ -14,8 +14,17 @@ The app currently shows the tree trial: sample families drawn from local data, w
 | Command | What it does |
 |---|---|
 | `yarn lint` | Lint, with warnings treated as errors |
-| `yarn test` | Unit tests |
+| `yarn test` | All tests, including the database ones |
+| `yarn test:db` | Only the database tests |
 | `yarn build` | Type check and production build |
+
+## Database
+
+The tables and access rules are SQL migrations in `supabase/migrations`, written for Supabase. The app does not use them yet.
+
+Their tests need no Docker or account: they run in PGlite, a Postgres that runs inside Node. CI runs them again on the real Supabase database. To do that yourself, start one with the Supabase CLI and set `DATABASE_URL`.
+
+When adding a table, turn on row level security, grant only what the app needs, and add the table to `supabase/tests/access.test.ts`, which fails until you do.
 
 ## How the tree is drawn
 
