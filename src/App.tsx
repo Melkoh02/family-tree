@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import type { Avatar } from './avatar/avatar.ts'
 import { AvatarEditor } from './avatar/AvatarEditor.tsx'
 import { closeFamily, fullName } from './family/people.ts'
@@ -6,7 +6,8 @@ import { samples } from './family/samples/index.ts'
 import { PersonSearch } from './PersonSearch.tsx'
 import { TreeView, type TreeViewHandle } from './tree/TreeView.tsx'
 
-export function App() {
+/** The tree trial. `account` goes in the header, for signing in or out. */
+export function App({ account }: { account?: ReactNode }) {
   const [sampleId, setSampleId] = useState(() => samples.find(({ id }) => `#${id}` === location.hash)?.id ?? samples[0].id)
   const [selectedId, setSelectedId] = useState<string>()
   const [closeTo, setCloseTo] = useState<string>()
@@ -55,6 +56,7 @@ export function App() {
           </select>
         </label>
         <PersonSearch people={family.people} onPick={findPerson} />
+        {account}
       </header>
       <main className="app-main">
         <div className="focus-bar">

@@ -1,6 +1,6 @@
 # Family tree app: plan
 
-Status: tree trial built (milestone 1). Database tables and access rules built and tested (part of milestone 2), 30 December 2026. The app has no name yet; `family-tree` is a working folder name.
+Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2), 30 December 2026. The app has no name yet; `family-tree` is a working folder name.
 
 Designs: https://claude.ai/artifact/6HFCV12byPTtYWUYDTB1fw (row A, warm heirloom, is the chosen look)
 
@@ -91,7 +91,7 @@ Users enter details about relatives who never signed up, including children. Thi
 | Dates | List, month calendar, reminder settings | List |
 | Sharing | Members, invites, public link preview | Stacked |
 
-Not drawn yet: sign-up, the first empty tree, tree list, edit person, error states, and the stacked phone screens.
+Not drawn yet: the first empty tree, tree list, edit person, error states, and the stacked phone screens.
 
 ## Build order
 
@@ -118,6 +118,12 @@ Both layouts drew the same sample families. For 500 people:
 - **Panning and zooming stay smooth** with 500 people: about 12 ms a frame on the development machine. Not yet measured on a real phone.
 - **A whole tree of 500 is not readable.** It is about 30,000 px wide and fits the screen only at 5% zoom. Large trees should open on one person's close family (15 people for a typical person), with the whole tree as an option. Close family includes all descendants, so an early ancestor can still bring in hundreds.
 - **Zoomed out, cards show less but larger**: first names only, then avatars only.
+
+## Before inviting anyone
+
+- **Set up an email service.** Supabase's own only sends a few emails an hour, and only to people on the project's team, so nobody else can confirm an account.
+- Set the project's site address to the real one, and its shortest password to 8 characters.
+- Replace the database password, and apply the migrations.
 
 ## Main risks
 
