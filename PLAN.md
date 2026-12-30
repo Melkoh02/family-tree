@@ -45,6 +45,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 
 | Table | Holds |
 |---|---|
+| `accounts` | Name, email, whether an admin approved it, who is an admin |
 | `trees` | Name, owner; later the public link and its token |
 | `tree_members` | User, tree, role (editor or viewer); later which person in the tree they are |
 | `invites` | Email, role, hashed token, expiry |
@@ -56,7 +57,9 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 
 An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes, glasses and beard. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
 
-The five tables that hold a tree exist: `trees`, `tree_members`, `people`, `partnerships` and `parent_links`. The rest come with the milestone that needs them.
+New accounts wait until an admin approves them, and see nothing before that. Email addresses are not checked, so the admin has to know who is asking.
+
+`accounts` and the five tables that hold a tree exist: `trees`, `tree_members`, `people`, `partnerships` and `parent_links`. The rest come with the milestone that needs them.
 
 Rules that keep this sound:
 
@@ -121,7 +124,8 @@ Both layouts drew the same sample families. For 500 people:
 
 ## Before inviting anyone
 
-- **Set up an email service.** Supabase's own only sends a few emails an hour, and only to people on the project's team, so nobody else can confirm an account.
+- Turn off email confirmation in the project, since an admin approves accounts instead.
+- Decide how people get back in after forgetting a password. Supabase's own email only reaches people on the project's team, so for everyone else this needs an email service or an admin.
 - Set the project's site address to the real one, and its shortest password to 8 characters.
 - Replace the database password.
 
@@ -138,6 +142,5 @@ Both layouts drew the same sample families. For 500 people:
 
 ## Still open
 
-- App name and domain
 - Free, paid or both; this sets limits on people and emails
 - Launch countries and languages; name order and date formats depend on it

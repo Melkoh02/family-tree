@@ -8,6 +8,7 @@ export type User = (typeof USERS)[number]
 export async function createFamily({ sql }: Database) {
   const users = Object.fromEntries(USERS.map((user) => [user, randomUUID()])) as Record<User, string>
   for (const user of USERS) await sql('insert into auth.users (id, email) values ($1, $2)', [users[user], `${users[user]}@example.test`])
+  await sql(`update accounts set status = 'approved' where user_id = any($1)`, [Object.values(users)])
 
   const createTree = async (owner: User) =>
     (await sql<{ id: string }>('insert into trees (name, owner_id) values ($1, $2) returning id', [`Tree of ${owner}`, users[owner]]))[0].id
