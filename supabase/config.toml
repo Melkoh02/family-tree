@@ -12,3 +12,7 @@ minimum_password_length = 8
 [auth.email]
 enable_confirmations = true
 max_frequency = "1s"
+
+# Matches the hosted project. When this is off, signing up reveals whether an email already has an account.
+[auth.sms]
+enable_confirmations = true
