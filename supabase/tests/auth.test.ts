@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
+import pg from 'pg'
 import { describe, expect, it } from 'vitest'
+import { listAccounts, setAccountStatus } from '../../src/account/accounts.ts'
+import { databaseUrl } from './database.ts'
 
 const { SUPABASE_URL: url, SUPABASE_KEY: key, MAIL_URL: mailUrl } = process.env
 const connect = () => createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -10,7 +13,7 @@ async function getMail<T>(path: string): Promise<T> {
 }
 
 /** The link in an email to someone, waiting for the email to arrive. */
-async function emailedLink(email: string, type: 'signup' | 'recovery'): Promise<string> {
+async function emailedLink(email: string, type: 'recovery'): Promise<string> {
   for (let tries = 0; tries < 40; tries++) {
     const { messages } = await getMail<{ messages: { ID: string }[] }>(`search?query=${encodeURIComponent(`to:${email}`)}`)
     for (const { ID } of messages) {
@@ -33,20 +36,30 @@ async function openLink(link: string) {
 
 // Needs the whole local Supabase stack, which CI starts. The app relies on each of these answers.
 describe.runIf(url)('accounts', () => {
-  it('sign up, confirm, sign in, save a tree and reset the password', { timeout: 60_000 }, async () => {
+  it('sign up, wait for approval, save a tree and reset the password', { timeout: 60_000 }, async () => {
     const email = `${randomUUID()}@example.test`
     const password = randomUUID()
     const [user, visitor] = [connect(), connect()]
 
     expect((await user.auth.signUp({ email, password: 'short' })).error?.code).toBe('weak_password')
-    const signedUp = await user.auth.signUp({ email, password })
+    const signedUp = await user.auth.signUp({ email, password, options: { data: { name: 'Ruth' } } })
     expect(signedUp.error).toBeNull()
-    expect(signedUp.data.session).toBeNull()
-    expect((await user.auth.signInWithPassword({ email, password })).error?.code).toBe('email_not_confirmed')
-
-    expect((await openLink(await emailedLink(email, 'signup'))).get('access_token')).toBeTruthy()
+    expect(signedUp.data.session).not.toBeNull()
     expect((await user.auth.signInWithPassword({ email, password: 'wrong-password' })).error?.code).toBe('invalid_credentials')
     expect((await user.auth.signInWithPassword({ email, password })).error).toBeNull()
+
+    const userId = signedUp.data.user!.id
+    expect(await listAccounts(user)).toMatchObject([{ userId, name: 'Ruth', email, status: 'pending', isAdmin: false }])
+    expect((await user.from('trees').insert({ name: 'Too soon' })).error?.code).toBe('42501')
+    await expect(setAccountStatus(user, userId, 'approved')).rejects.toThrow()
+
+    const boss = connect()
+    const bossId = (await boss.auth.signUp({ email: `${randomUUID()}@example.test`, password })).data.user!.id
+    const database = new pg.Client(databaseUrl)
+    await database.connect()
+    await database.query(`update accounts set status = 'approved', is_admin = true where user_id = $1`, [bossId])
+    await database.end()
+    await setAccountStatus(boss, userId, 'approved')
 
     const tree = await user.from('trees').insert({ name: 'Mine' }).select().single()
     expect(tree.error).toBeNull()
@@ -54,8 +67,7 @@ describe.runIf(url)('accounts', () => {
     expect(person.error).toBeNull()
     expect((await visitor.from('trees').select()).error?.code).toBe('42501')
 
-    // Signing up again must not reveal that the account exists.
-    expect((await visitor.auth.signUp({ email, password })).error).toBeNull()
+    expect((await visitor.auth.signUp({ email, password })).error?.code).toBe('user_already_exists')
 
     expect((await visitor.auth.resetPasswordForEmail(email)).error).toBeNull()
     const link = await emailedLink(email, 'recovery')

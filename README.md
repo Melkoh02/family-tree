@@ -26,7 +26,13 @@ The tables and access rules are SQL migrations in `supabase/migrations`, written
 
 Their tests need no Docker or account: they run in PGlite, a Postgres that runs inside Node. CI runs them again on the real Supabase database, along with tests of the app's own loading and saving, and of signing up, signing in and resetting a password. To do that yourself, start one with the Supabase CLI and set `DATABASE_URL`.
 
-When adding a table, turn on row level security, grant only what the app needs, and add the table to `supabase/tests/access.test.ts`, which fails until you do.
+New accounts open nothing until an admin approves them on the Accounts page. There is no way to become an admin in the app. In a new database, sign up and then run this as the database owner:
+
+```sql
+update public.accounts set status = 'approved', is_admin = true where email = 'you@example.com';
+```
+
+When adding a table, turn on row level security, add the "Only approved accounts" policy, grant only what the app needs, and add the table to `supabase/tests/access.test.ts`, which fails until you do.
 
 ## Deploying
 
