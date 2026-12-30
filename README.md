@@ -11,7 +11,7 @@ yarn dev
 
 It opens at http://localhost:5199. To sign in, copy `.env.example` to `.env.local` and fill it in. Without that, the app only shows the sample families.
 
-Signed in or not, the app still shows the tree trial: sample families drawn from local data, with nothing saved.
+Signed in, you can create trees and add, edit, link and remove people. The sample families are open to everyone.
 
 | Command | What it does |
 |---|---|
@@ -22,11 +22,15 @@ Signed in or not, the app still shows the tree trial: sample families drawn from
 
 ## Database
 
-The tables and access rules are SQL migrations in `supabase/migrations`, written for Supabase. The app uses Supabase for signing in, but does not save trees yet.
+The tables and access rules are SQL migrations in `supabase/migrations`, written for Supabase. The app reads and saves trees through `src/trees/store.ts`.
 
-Their tests need no Docker or account: they run in PGlite, a Postgres that runs inside Node. CI runs them again on the real Supabase database, along with a test of signing up, signing in and resetting a password. To do that yourself, start one with the Supabase CLI and set `DATABASE_URL`.
+Their tests need no Docker or account: they run in PGlite, a Postgres that runs inside Node. CI runs them again on the real Supabase database, along with tests of the app's own loading and saving, and of signing up, signing in and resetting a password. To do that yourself, start one with the Supabase CLI and set `DATABASE_URL`.
 
 When adding a table, turn on row level security, grant only what the app needs, and add the table to `supabase/tests/access.test.ts`, which fails until you do.
+
+## Deploying
+
+Pushing to `main` checks, builds and deploys the app to GitHub Pages. The two settings from `.env.example` have to exist as repository variables. Migrations are applied separately: `npx supabase@3.8.0 db push --remote`.
 
 ## How the tree is drawn
 

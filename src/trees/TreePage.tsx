@@ -1,0 +1,193 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { type ReactNode, useState } from 'react'
+import { AvatarEditor } from '../avatar/AvatarEditor.tsx'
+import { fullName } from '../family/people.ts'
+import { AddRelativeDialog } from '../person/AddRelativeDialog.tsx'
+import { type FamilyLink, LinkDialog } from '../person/LinkDialog.tsx'
+import { PersonDialog } from '../person/PersonDialog.tsx'
+import { TreeWorkspace } from '../tree/TreeWorkspace.tsx'
+import { RemovedPeopleDialog } from './RemovedPeopleDialog.tsx'
+import {
+  addLinks, addPerson, ConflictError, deleteParentLink, deletePartnership, deleteTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
+  savePartnership, savePerson, treeMessage,
+} from './store.ts'
+import { TreeSettingsDialog } from './TreeSettingsDialog.tsx'
+import { useTree } from './useTree.ts'
+import './trees.css'
+
+type Open = 'first' | 'edit' | 'avatar' | 'relative' | 'removed' | 'settings' | FamilyLink
+
+interface TreePageProps {
+  db: SupabaseClient
+  treeId: string
+  userId: string
+  navigation: ReactNode
+}
+
+export function TreePage({ db, treeId, userId, navigation }: TreePageProps) {
+  const { tree, state, problem, reload } = useTree(db, treeId, userId)
+  const [selectedId, setSelectedId] = useState<string>()
+  const [open, setOpen] = useState<Open>()
+  /** What just happened, with a way to undo it if there is one. */
+  const [notice, setNotice] = useState<{ text: string; undo?: () => Promise<unknown> }>()
+
+  if (!tree)
+    return (
+      <div className="app">
+        <nav className="app-nav">{navigation}</nav>
+        <main className="trees" role="status">
+          {state === 'loading' && <p>Opening the tree…</p>}
+          {state === 'missing' && <p>This tree doesn’t exist, or it isn’t shared with you.</p>}
+          {state === 'failed' && (
+            <>
+              <p>{problem}</p>
+              <button type="button" className="button" onClick={reload}>Try again</button>
+            </>
+          )}
+        </main>
+      </div>
+    )
+
+  const { family, role, removed } = tree
+  const canEdit = role !== 'viewer'
+  const selected = family.people.find(({ id }) => id === selectedId)
+  const close = () => setOpen(undefined)
+
+  /** Saves, shows the result and closes the dialog. If saving fails, the dialog shows why and stays open. */
+  const change = async (action: () => Promise<unknown>) => {
+    try {
+      await action()
+    } catch (error) {
+      // Fetch the other change, so that opening the dialog again shows it.
+      if (error instanceof ConflictError) void reload()
+      throw error
+    }
+    setNotice(undefined)
+    await reload()
+    close()
+  }
+
+  const undo = async () => {
+    const action = notice!.undo!
+    setNotice(undefined)
+    try {
+      await action()
+      await reload()
+    } catch (error) {
+      setNotice({ text: treeMessage(error) })
+    }
+  }
+
+  return (
+    <>
+      <TreeWorkspace
+        family={family}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        navigation={navigation}
+        onChangeLink={canEdit ? setOpen : undefined}
+        treeActions={
+          canEdit && (
+            <>
+              {removed.length > 0 && <button type="button" className="link-button" onClick={() => setOpen('removed')}>Removed people ({removed.length})</button>}
+              {role === 'owner' && <button type="button" className="link-button" onClick={() => setOpen('settings')}>Tree settings</button>}
+            </>
+          )
+        }
+        personActions={() =>
+          canEdit && (
+            <>
+              <button type="button" className="button button-primary" onClick={() => setOpen('relative')}>Add relative</button>
+              <button type="button" className="button" onClick={() => setOpen('edit')}>Edit</button>
+              <button type="button" className="link-button" onClick={() => setOpen('avatar')}>{selected?.avatar ? 'Change avatar' : 'Choose avatar'}</button>
+            </>
+          )
+        }
+        empty={
+          <div className="empty-tree">
+            {canEdit ? (
+              <>
+                <h2>Who comes first?</h2>
+                <p>Start with yourself or anyone you like. Then add their parents, partners and children.</p>
+                <button type="button" className="button button-primary" onClick={() => setOpen('first')}>Add the first person</button>
+              </>
+            ) : (
+              <h2>Nobody has been added yet</h2>
+            )}
+          </div>
+        }
+      />
+
+      <div className="tree-notice" role="status">
+        {(notice || state === 'failed') && (
+          <p>
+            {notice?.text ?? problem}
+            {notice?.undo && <button type="button" className="link-button" onClick={undo}>Undo</button>}
+            {!notice && <button type="button" className="link-button" onClick={reload}>Try again</button>}
+            {notice && <button type="button" className="link-button" onClick={() => setNotice(undefined)}>Close</button>}
+          </p>
+        )}
+      </div>
+
+      {open === 'first' && (
+        <PersonDialog
+          title="Add the first person"
+          onClose={close}
+          onSave={(details) => {
+            const id = crypto.randomUUID()
+            return change(async () => {
+              await addPerson(db, treeId, id, details)
+              setSelectedId(id)
+            })
+          }}
+        />
+      )}
+      {open === 'edit' && selected && (
+        <PersonDialog
+          title={`Edit ${fullName(selected)}`}
+          person={selected}
+          onClose={close}
+          onSave={(details, opened) => change(() => savePerson(db, opened!, details))}
+          onRemove={async () => {
+            await change(() => removePerson(db, selected.id))
+            setSelectedId(undefined)
+            setNotice({ text: `${fullName(selected)} was removed.`, undo: () => restorePerson(db, selected.id) })
+          }}
+        />
+      )}
+      {open === 'avatar' && selected && (
+        <AvatarEditor person={selected} onClose={close} onSave={(avatar) => change(() => saveAvatar(db, selected.id, avatar))} />
+      )}
+      {open === 'relative' && selected && (
+        <AddRelativeDialog
+          family={family}
+          person={selected}
+          onClose={close}
+          onAdd={(id, details, links) => change(() => (details ? addPerson(db, treeId, id, details, links) : addLinks(db, treeId, links)))}
+        />
+      )}
+      {typeof open === 'object' && (
+        <LinkDialog
+          family={family}
+          link={open}
+          onClose={close}
+          onSavePartnership={(id, partnership) => change(() => savePartnership(db, id, partnership))}
+          onSaveParentKind={(id, kind) => change(() => saveParentKind(db, id, kind))}
+          onDelete={(link) => change(() => ('partnership' in link ? deletePartnership(db, link.partnership.id) : deleteParentLink(db, link.parentLink.id!)))}
+        />
+      )}
+      {open === 'removed' && <RemovedPeopleDialog people={removed} onClose={close} onRestore={(id) => change(() => restorePerson(db, id))} />}
+      {open === 'settings' && (
+        <TreeSettingsDialog
+          name={family.name}
+          onClose={close}
+          onRename={(name) => change(() => renameTree(db, treeId, name))}
+          onDelete={async () => {
+            await deleteTree(db, treeId)
+            location.hash = ''
+          }}
+        />
+      )}
+    </>
+  )
+}

@@ -1,11 +1,14 @@
+import { formatDate } from './dates.ts'
 import type { Family, Person } from './types.ts'
 
-export const fullName = ({ givenName, familyName }: Person) => `${givenName} ${familyName}`.trim()
+export const fullName = ({ givenName, familyName }: Person) => `${givenName} ${familyName}`.trim() || 'Unknown'
 
-export function lifeYears({ birthYear, deathYear }: Person): string {
-  if (birthYear && deathYear) return `${birthYear} – ${deathYear}`
-  if (deathYear) return `Died ${deathYear}`
-  return birthYear ? `Born ${birthYear}` : ''
+export function lifeYears({ birthYear, birthPrecision, deathYear, deathPrecision, isDeceased }: Person): string {
+  const birth = birthYear ? formatDate({ year: birthYear, precision: birthPrecision }) : ''
+  const death = deathYear ? formatDate({ year: deathYear, precision: deathPrecision }) : ''
+  if (death) return birth ? `${birth} – ${death}` : `Died ${death}`
+  if (isDeceased) return birth ? `${birth} – ?` : 'Died'
+  return birth && `Born ${birth}`
 }
 
 /** People whose name contains every word typed, in any order. */

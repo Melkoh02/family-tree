@@ -1,0 +1,119 @@
+import { randomUUID } from 'node:crypto'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import pg from 'pg'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { PersonDetails } from '../../src/family/types.ts'
+import {
+  addLinks, addPerson, ConflictError, createTree, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
+  savePartnership, savePerson, treeMessage,
+} from '../../src/trees/store.ts'
+import { databaseUrl } from './database.ts'
+
+const { SUPABASE_URL: url, SUPABASE_KEY: key } = process.env
+
+// Runs what the app runs, through the real API. Needs the whole local Supabase stack, which CI starts.
+describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
+  const admin = new pg.Client(databaseUrl)
+  let owner: { db: SupabaseClient; id: string }
+  let viewer: { db: SupabaseClient; id: string }
+  let tree: string
+
+  async function createUser() {
+    const db = createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false } })
+    const login = { email: `${randomUUID()}@example.test`, password: randomUUID() }
+    await db.auth.signUp(login)
+    await admin.query('update auth.users set email_confirmed_at = now() where email = $1', [login.email])
+    const { data, error } = await db.auth.signInWithPassword(login)
+    if (error) throw error
+    return { db, id: data.user.id }
+  }
+
+  beforeAll(async () => {
+    await admin.connect()
+    ;[owner, viewer] = [await createUser(), await createUser()]
+    tree = await createTree(owner.db, 'The Halvorsens')
+    await admin.query(`insert into tree_members (tree_id, user_id, role) values ($1, $2, 'viewer')`, [tree, viewer.id])
+  }, 60_000)
+  afterAll(() => admin.end())
+
+  const load = async (user = owner) => (await loadTree(user.db, tree, user.id))!
+  const add = async (givenName: string, details: Partial<PersonDetails> = {}, links?: (id: string) => Parameters<typeof addLinks>[2]) => {
+    const id = randomUUID()
+    await addPerson(owner.db, tree, id, { givenName, familyName: '', ...details }, links?.(id))
+    return id
+  }
+
+  it('keeps everything about a person, their links and their avatar', async () => {
+    const details: PersonDetails = {
+      givenName: 'Ruth', familyName: 'Halvorsen', birthYear: 1938, birthMonth: 2, birthDay: 3, birthPrecision: 'exact', birthPlace: 'Bergen',
+      deathYear: 2020, deathPrecision: 'about', deathPlace: 'Oslo', isDeceased: true,
+    }
+    const ruth = await add('Ruth', details)
+    const emil = await add('Emil', {}, (id) => ({ partnership: { partnerIds: [ruth, id], type: 'married', startYear: 1960 } }))
+    const ingrid = await add('Ingrid', {}, (id) => ({ parentLinks: [ruth, emil].map((parentId) => ({ childId: id, parentId, kind: 'birth' })) }))
+
+    let { family } = await load()
+    const saved = family.people.find(({ id }) => id === ruth)!
+    expect(saved).toMatchObject(details)
+    await saveAvatar(owner.db, saved.id, { sex: 'female', hairStyle: 'bun', hairColour: 'white', skinTone: 'tone-2', clothes: 'purple', glasses: true, beard: false })
+    await savePartnership(owner.db, family.partnerships[0].id, { type: 'married', startYear: 1960, ending: 'divorced', endYear: 1980 })
+    await saveParentKind(owner.db, family.parentLinks.find(({ parentId }) => parentId === emil)!.id!, 'adoptive')
+
+    ;({ family } = await load())
+    expect(family.people.find(({ id }) => id === ruth)!.avatar?.hairStyle).toBe('bun')
+    expect(family.partnerships).toMatchObject([{ partnerIds: [ruth, emil], ending: 'divorced', endYear: 1980 }])
+    expect(family.parentLinks.map(({ childId, parentId, kind }) => [childId, parentId, kind])).toEqual(
+      expect.arrayContaining([[ingrid, ruth, 'birth'], [ingrid, emil, 'adoptive']]),
+    )
+  })
+
+  it('refuses to save over someone else’s changes', async () => {
+    const id = await add('Lars')
+    const seen = (await load()).family.people.find((person) => person.id === id)!
+    await savePerson(owner.db, seen, { givenName: 'Lars', familyName: 'First' })
+    await expect(savePerson(owner.db, seen, { givenName: 'Lars', familyName: 'Second' })).rejects.toThrow(ConflictError)
+  })
+
+  it('explains loops and repeated links', async () => {
+    const parent = await add('Kofi')
+    const child = await add('Daniel', {}, (id) => ({ parentLinks: [{ childId: id, parentId: parent, kind: 'birth' }] }))
+    const link = (childId: string, parentId: string) => addLinks(owner.db, tree, { parentLinks: [{ childId, parentId, kind: 'birth' }] }).catch(treeMessage)
+    expect(await link(parent, child)).toContain('own ancestor')
+    expect(await link(child, parent)).toContain('already linked')
+  })
+
+  it('does not leave someone behind when their links fail', async () => {
+    const id = randomUUID()
+    const links = { parentLinks: [{ childId: id, parentId: id, kind: 'birth' as const }] }
+    await expect(addPerson(owner.db, tree, id, { givenName: 'Nobody', familyName: '' }, links)).rejects.toThrow()
+    expect((await load()).family.people.some((person) => person.id === id)).toBe(false)
+  })
+
+  it('removes and brings back people with their links', async () => {
+    const parent = await add('Grace')
+    await add('Paul', {}, (id) => ({ parentLinks: [{ childId: id, parentId: parent, kind: 'birth' }] }))
+    const linked = async () => (await load()).family.parentLinks.some(({ parentId }) => parentId === parent)
+    await removePerson(owner.db, parent)
+    expect(await linked()).toBe(false)
+    expect((await load()).removed.map(({ id }) => id)).toContain(parent)
+    expect((await load(viewer)).removed).toEqual([])
+    await restorePerson(owner.db, parent)
+    expect(await linked()).toBe(true)
+  })
+
+  it('lists trees with roles and counts, and lets viewers only look', async () => {
+    const count = (await load()).family.people.length
+    expect(await listTrees(owner.db, owner.id)).toEqual([{ id: tree, name: 'The Halvorsens', role: 'owner', peopleCount: count }])
+    expect(await listTrees(viewer.db, viewer.id)).toEqual([{ id: tree, name: 'The Halvorsens', role: 'viewer', peopleCount: count }])
+    await expect(renameTree(viewer.db, tree, 'Mine')).rejects.toThrow()
+    await expect(addPerson(viewer.db, tree, randomUUID(), { givenName: 'No', familyName: '' })).rejects.toMatchObject({ code: '42501' })
+  })
+
+  it('loads more people than the API returns at once', async () => {
+    const big = await createTree(owner.db, 'Big')
+    await admin.query('insert into people (tree_id, given_name) select $1, g::text from generate_series(1, 1203) g', [big])
+    expect((await loadTree(owner.db, big, owner.id))!.family.people).toHaveLength(1203)
+    await deleteTree(owner.db, big)
+    expect(await loadTree(owner.db, big, owner.id)).toBeUndefined()
+  })
+})

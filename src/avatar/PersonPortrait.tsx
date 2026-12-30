@@ -11,8 +11,7 @@ export function PersonPortrait({ person }: { person: Person }) {
   if (avatar) return <AvatarArt avatar={avatar} age={avatar.age ?? ageFromYears(person)} isAged={birthYear !== undefined && birthYear < AGED_BEFORE} />
   return (
     <span className="portrait portrait-empty" aria-hidden="true">
-      {givenName.charAt(0)}
-      {familyName.charAt(0)}
+      {givenName.charAt(0) + familyName.charAt(0) || '?'}
     </span>
   )
 }

@@ -1,6 +1,9 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { fullName } from '../family/people.ts'
 import type { Person } from '../family/types.ts'
+import { treeMessage } from '../trees/store.ts'
+import { Dialog } from '../ui/Dialog.tsx'
+import { useSave } from '../ui/useSave.ts'
 import { ageFromYears, AGES, type Avatar, canHaveBeard, CLOTHES_COLOURS, DEFAULT_AVATAR, HAIR_COLOURS, HAIR_STYLES, SEXES, SKIN_TONES } from './avatar.ts'
 import { AvatarArt } from './AvatarArt.tsx'
 import { PersonPortrait } from './PersonPortrait.tsx'
@@ -34,39 +37,24 @@ function Choices<Id extends string>({ legend, options, value, onChange, draw }: 
 
 interface AvatarEditorProps {
   person: Person
-  onSave: (avatar: Avatar | undefined) => void
+  onSave: (avatar: Avatar | undefined) => Promise<unknown>
   onClose: () => void
 }
 
 export function AvatarEditor({ person, onSave, onClose }: AvatarEditorProps) {
   const [avatar, setAvatar] = useState(person.avatar ?? DEFAULT_AVATAR)
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const { save, isSaving, problem } = useSave(treeMessage)
   const titleId = useId()
   const age = avatar.age ?? ageFromYears(person)
   const change = (changes: Partial<Avatar>) => setAvatar((current) => ({ ...current, ...changes }))
 
-  useEffect(() => {
-    const dialog = dialogRef.current!
-    dialog.showModal()
-    dialog.querySelector<HTMLInputElement>('input:checked')?.focus()
-    return () => dialog.close()
-  }, [])
-
   const ageLabel = AGES.find(({ id }) => id === ageFromYears(person))!.label.toLowerCase()
   return (
-    <dialog
-      ref={dialogRef}
-      className="avatar-editor"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-    >
+    <Dialog className="avatar-editor" labelledBy={titleId} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          onSave(avatar)
+          void save(() => onSave(avatar))
         }}
       >
         <div className="avatar-preview">
@@ -106,14 +94,15 @@ export function AvatarEditor({ person, onSave, onClose }: AvatarEditorProps) {
             )}
           </div>
         </div>
-        <footer>
+        <footer className="dialog-footer">
+          <div role="alert">{problem && <p className="error">{problem}</p>}</div>
           {person.avatar && (
-            <button type="button" className="link-button" onClick={() => onSave(undefined)}>Use initials instead</button>
+            <button type="button" className="link-button" onClick={() => void save(() => onSave(undefined))}>Use initials instead</button>
           )}
           <button type="button" className="button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="button button-primary">Save avatar</button>
+          <button type="submit" className="button button-primary" aria-disabled={isSaving}>{isSaving ? 'Saving…' : 'Save avatar'}</button>
         </footer>
       </form>
-    </dialog>
+    </Dialog>
   )
 }

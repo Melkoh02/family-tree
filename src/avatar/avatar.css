@@ -1,16 +1,5 @@
-.avatar-editor {
+.dialog.avatar-editor {
   width: min(820px, calc(100vw - 24px));
-  max-width: none;
-  max-height: calc(100dvh - 24px);
-  padding: 0;
-  border: 0;
-  background: var(--page);
-  box-shadow: 0 4px 30px #35261b80;
-  color: var(--ink);
-}
-
-.avatar-editor::backdrop {
-  background: #35261b80;
 }
 
 .avatar-editor form {
@@ -155,16 +144,6 @@
 
 .avatar-editor footer {
   grid-area: footer;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px 12px;
-  padding: 14px 28px;
-  border-top: 1px solid #d3bf9f;
-}
-
-.avatar-editor footer .link-button {
-  margin-right: auto;
 }
 
 @media (max-width: 640px) {
