@@ -3,7 +3,7 @@ import { AccountPage } from './AccountPage.tsx'
 import { PasswordField } from './PasswordField.tsx'
 import { useSubmit } from './useSubmit.ts'
 
-/** Where a password reset link leads. */
+/** For choosing a new password while signed in, which a password reset link also does. */
 export function NewPassword({ auth, onDone }: { auth: SupabaseClient['auth']; onDone: () => void }) {
   const { onSubmit, isSending, message } = useSubmit(({ password }) => auth.updateUser({ password }), onDone)
   return (

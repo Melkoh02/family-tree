@@ -64,7 +64,8 @@ body {
 
 .app-links {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 0 24px;
 }
 
 .app-nav a {

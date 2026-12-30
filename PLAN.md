@@ -59,7 +59,7 @@ An avatar is a handful of choices, not an image: male or female, age, skin tone,
 
 Owners share a tree with approved accounts by email address, to view or to edit. `invites` is for people without an account, which is not built yet.
 
-New accounts wait until an admin approves them, and see nothing before that. Email addresses are not checked, so the admin has to know who is asking.
+New accounts wait until an admin approves them, and see nothing before that. Email addresses are not checked, so the admin has to know who is asking. Reset emails only reach the project's own team, so an admin sets a new password for anyone else who forgot theirs.
 
 `accounts` and the five tables that hold a tree exist: `trees`, `tree_members`, `people`, `partnerships` and `parent_links`. The rest come with the milestone that needs them.
 
@@ -126,8 +126,6 @@ Both layouts drew the same sample families. For 500 people:
 
 ## Before inviting anyone
 
-- Turn off email confirmation in the project, since an admin approves accounts instead.
-- Decide how people get back in after forgetting a password. Supabase's own email only reaches people on the project's team, so for everyone else this needs an email service or an admin.
 - Set the project's site address to the real one, and its shortest password to 8 characters.
 - Replace the database password.
 
