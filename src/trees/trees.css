@@ -122,3 +122,62 @@
   gap: 16px;
   border-top: 1px solid #e3d5bc;
 }
+
+.share-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.share-result:empty {
+  margin-top: -16px;
+}
+
+.members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.members li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-top: 1px solid #e3d5bc;
+}
+
+.members li > div {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.members span {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.members select {
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: var(--print);
+  color: var(--ink);
+  font: inherit;
+}
+
+@media (max-width: 460px) {
+  .share-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .share-form .field:first-child {
+    grid-column: 1 / -1;
+  }
+}

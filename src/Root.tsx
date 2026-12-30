@@ -44,7 +44,10 @@ function SignedIn({ db, user, route }: { db: SupabaseClient; user: Session['user
 
   const account = <AccountMenu auth={db.auth} email={user.email} />
   const treeId = treeInRoute(route)
-  if (treeId) return <TreePage key={treeId} db={db} treeId={treeId} userId={user.id} navigation={<><a href="#">Your trees</a>{account}</>} />
+  if (treeId) {
+    const knownEmails = accounts!.filter(({ userId, status }) => userId !== user.id && status === 'approved').map(({ email }) => email)
+    return <TreePage key={treeId} db={db} treeId={treeId} userId={user.id} knownEmails={knownEmails} navigation={<><a href="#">Your trees</a>{account}</>} />
+  }
   if (own.isAdmin && route === 'accounts')
     return <AccountsPage db={db} userId={user.id} accounts={accounts!} onChange={reload} navigation={<><a href="#">Your trees</a>{account}</>} />
 

@@ -5,8 +5,11 @@ import { fullName } from '../family/people.ts'
 import { AddRelativeDialog } from '../person/AddRelativeDialog.tsx'
 import { type FamilyLink, LinkDialog } from '../person/LinkDialog.tsx'
 import { PersonDialog } from '../person/PersonDialog.tsx'
+import { FormDialog } from '../ui/FormDialog.tsx'
 import { TreeWorkspace } from '../tree/TreeWorkspace.tsx'
 import { RemovedPeopleDialog } from './RemovedPeopleDialog.tsx'
+import { removeMember } from './sharing.ts'
+import { ShareDialog } from './ShareDialog.tsx'
 import {
   addLinks, addPerson, ConflictError, deleteParentLink, deletePartnership, deleteTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
   savePartnership, savePerson, treeMessage,
@@ -15,16 +18,18 @@ import { TreeSettingsDialog } from './TreeSettingsDialog.tsx'
 import { useTree } from './useTree.ts'
 import './trees.css'
 
-type Open = 'first' | 'edit' | 'avatar' | 'relative' | 'removed' | 'settings' | FamilyLink
+type Open = 'first' | 'edit' | 'avatar' | 'relative' | 'removed' | 'settings' | 'share' | 'leave' | FamilyLink
 
 interface TreePageProps {
   db: SupabaseClient
   treeId: string
   userId: string
+  /** Addresses to offer when sharing. */
+  knownEmails: string[]
   navigation: ReactNode
 }
 
-export function TreePage({ db, treeId, userId, navigation }: TreePageProps) {
+export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePageProps) {
   const { tree, state, problem, reload } = useTree(db, treeId, userId)
   const [selectedId, setSelectedId] = useState<string>()
   const [open, setOpen] = useState<Open>()
@@ -87,12 +92,17 @@ export function TreePage({ db, treeId, userId, navigation }: TreePageProps) {
         navigation={navigation}
         onChangeLink={canEdit ? setOpen : undefined}
         treeActions={
-          canEdit && (
-            <>
-              {removed.length > 0 && <button type="button" className="link-button" onClick={() => setOpen('removed')}>Removed people ({removed.length})</button>}
-              {role === 'owner' && <button type="button" className="link-button" onClick={() => setOpen('settings')}>Tree settings</button>}
-            </>
-          )
+          <>
+            {removed.length > 0 && <button type="button" className="link-button" onClick={() => setOpen('removed')}>Removed people ({removed.length})</button>}
+            {role === 'owner' ? (
+              <>
+                <button type="button" className="link-button" onClick={() => setOpen('share')}>Share</button>
+                <button type="button" className="link-button" onClick={() => setOpen('settings')}>Tree settings</button>
+              </>
+            ) : (
+              <button type="button" className="link-button" onClick={() => setOpen('leave')}>Leave tree</button>
+            )}
+          </>
         }
         personActions={() =>
           canEdit && (
@@ -177,6 +187,20 @@ export function TreePage({ db, treeId, userId, navigation }: TreePageProps) {
         />
       )}
       {open === 'removed' && <RemovedPeopleDialog people={removed} onClose={close} onRestore={(id) => change(() => restorePerson(db, id))} />}
+      {open === 'share' && <ShareDialog db={db} treeId={treeId} treeName={family.name} suggestions={knownEmails} onClose={close} />}
+      {open === 'leave' && (
+        <FormDialog
+          title={`Leave ${family.name}?`}
+          submitLabel="Leave tree"
+          onClose={close}
+          onSubmit={async () => {
+            await removeMember(db, treeId, userId)
+            location.hash = ''
+          }}
+        >
+          <p>You won’t see this tree any more, unless its owner shares it with you again. Nothing in it changes.</p>
+        </FormDialog>
+      )}
       {open === 'settings' && (
         <TreeSettingsDialog
           name={family.name}

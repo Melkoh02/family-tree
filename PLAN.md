@@ -57,6 +57,8 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 
 An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes, glasses and beard. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
 
+Owners share a tree with approved accounts by email address, to view or to edit. `invites` is for people without an account, which is not built yet.
+
 New accounts wait until an admin approves them, and see nothing before that. Email addresses are not checked, so the admin has to know who is asking.
 
 `accounts` and the five tables that hold a tree exist: `trees`, `tree_members`, `people`, `partnerships` and `parent_links`. The rest come with the milestone that needs them.
