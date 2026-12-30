@@ -14,6 +14,7 @@ import {
   addLinks, addPerson, ConflictError, deleteParentLink, deletePartnership, deleteTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
   savePartnership, savePerson, treeMessage,
 } from './store.ts'
+import { downloadTree } from './treeFile.ts'
 import { TreeSettingsDialog } from './TreeSettingsDialog.tsx'
 import { useTree } from './useTree.ts'
 import './trees.css'
@@ -94,6 +95,7 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
         treeActions={
           <>
             {removed.length > 0 && <button type="button" className="link-button" onClick={() => setOpen('removed')}>Removed people ({removed.length})</button>}
+            {family.people.length > 0 && <button type="button" className="link-button" onClick={() => downloadTree(family)}>Download</button>}
             {role === 'owner' ? (
               <>
                 <button type="button" className="link-button" onClick={() => setOpen('share')}>Share</button>

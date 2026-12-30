@@ -205,6 +205,38 @@ export async function createTree(db: SupabaseClient, name: string): Promise<stri
   return (await unwrap(db.from('trees').insert({ name }).select('id').single()))!.id
 }
 
+/** How many rows to add in one request. */
+const BATCH_SIZE = 500
+
+async function insertAll(db: SupabaseClient, table: string, rows: object[]): Promise<void> {
+  for (let start = 0; start < rows.length; start += BATCH_SIZE) await unwrap(db.from(table).insert(rows.slice(start, start + BATCH_SIZE)))
+}
+
+/** Creates a tree with everyone from a file in it. If any of it fails, no half tree stays behind. */
+export async function createTreeFrom(db: SupabaseClient, family: Family): Promise<string> {
+  const treeId = await createTree(db, family.name)
+  try {
+    // Rows added together are later read back by id, so sorted ids keep everyone in order.
+    const newIds = family.people.map(() => crypto.randomUUID()).sort()
+    const ids = new Map(family.people.map(({ id }, i) => [id, newIds[i]]))
+    await insertAll(db, 'people', family.people.map((person) => ({ id: ids.get(person.id), tree_id: treeId, ...fromPerson(person), avatar: person.avatar ?? null })))
+
+    const partnershipIds = family.partnerships.map(() => crypto.randomUUID()).sort()
+    await insertAll(db, 'partnerships', family.partnerships.map(({ partnerIds, ...rest }, i) => (
+      { id: partnershipIds[i], tree_id: treeId, person_a_id: ids.get(partnerIds[0]), person_b_id: ids.get(partnerIds[1]), ...fromPartnership(rest) }
+    )))
+
+    const linkIds = family.parentLinks.map(() => crypto.randomUUID()).sort()
+    await insertAll(db, 'parent_links', family.parentLinks.map(({ childId, parentId, kind, startYear }, i) => (
+      { id: linkIds[i], tree_id: treeId, child_id: ids.get(childId), parent_id: ids.get(parentId), kind, start_year: startYear ?? null }
+    )))
+  } catch (error) {
+    await deleteTree(db, treeId).catch(() => undefined)
+    throw error
+  }
+  return treeId
+}
+
 export const renameTree = (db: SupabaseClient, treeId: string, name: string) =>
   changeOne(db.from('trees').update({ name }).eq('id', treeId).select('id'))
 

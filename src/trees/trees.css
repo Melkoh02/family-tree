@@ -181,3 +181,30 @@
     grid-column: 1 / -1;
   }
 }
+
+.file-field {
+  max-width: 100%;
+  margin-top: 6px;
+  color: var(--ink-soft);
+}
+
+.file-field input {
+  display: block;
+  max-width: 100%;
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 15px;
+}
+
+.file-field input::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
