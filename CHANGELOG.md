@@ -2,6 +2,28 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-30
+
+### Added
+
+- Sharing: owners let approved people view or edit a tree, change that later or stop sharing. People can leave a tree that was shared with them.
+- An admin can set a new password for someone who forgot theirs, which also signs them out everywhere
+- Everyone can change their own password while signed in
+- Trees can be downloaded as a file, and brought back from one as a new tree
+- Avatars have 32 hair styles, nine beard styles and ten more clothes colours, plus a picker for any other colour
+
+### Changed
+
+- The sample families use the new avatar styles
+
+### Fixed
+
+- An avatar option the app doesn't know no longer stops a tree from opening
+
+### Upgrading
+
+- Apply the migrations `20261230180000_tree_sharing.sql` and `20261230190000_set_password.sql` first
+
 ## [0.2.0] - 2026-12-30
 
 ### Added
@@ -48,6 +70,7 @@ First release.
 - Trees can't be shared with other people yet
 - Only members of the project's Supabase organization can confirm an account until an email service is set up
 
+[0.3.0]: https://github.com/Melkoh02/kin/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Melkoh02/kin/releases/tag/v0.2.0
 [0.1.2]: https://github.com/Melkoh02/kin/releases/tag/v0.1.2
 [0.1.1]: https://github.com/Melkoh02/kin/releases/tag/v0.1.1
