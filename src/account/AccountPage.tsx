@@ -10,6 +10,7 @@ export function AccountPage({ title, children }: { title: string; children: Reac
   return (
     <main className="account">
       <div className="account-page">
+        <p className="account-name">Kin</p>
         <div className="account-prints" aria-hidden="true">
           {PRINTS.map((person) => (
             <div key={person.id}>

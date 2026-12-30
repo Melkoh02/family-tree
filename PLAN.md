@@ -1,6 +1,6 @@
-# Family tree app: plan
+# Kin: plan
 
-Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2). Creating trees and adding, editing, linking and removing people built (milestone 3, except the phone tree below), 30 December 2026. The app has no name yet; `family-tree` is a working folder name.
+Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2). Creating trees and adding, editing, linking and removing people built (milestone 3, except the phone tree below), 30 December 2026. Named Kin, and will live at `kin.melkoh.dev`.
 
 Designs: https://claude.ai/artifact/6HFCV12byPTtYWUYDTB1fw (row A, warm heirloom, is the chosen look)
 
