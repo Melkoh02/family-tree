@@ -55,7 +55,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 | `life_events` | Person, date, title, note |
 | `reminder_settings` | User, tree, which dates, how far ahead, time zone |
 
-An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes, glasses and beard. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
+An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes (a ready colour or any other), glasses and beard style. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
 
 Owners share a tree with approved accounts by email address, to view or to edit. `invites` is for people without an account, which is not built yet.
 

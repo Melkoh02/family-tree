@@ -1,4 +1,4 @@
-import { AGES, type Avatar, CLOTHES_COLOURS, HAIR_COLOURS, HAIR_STYLES, SEXES, SKIN_TONES } from '../avatar/avatar.ts'
+import { AGES, type Avatar, BEARD_STYLES, CLOTHES_COLOURS, HAIR_COLOURS, HAIR_STYLES, isCustomColour, SEXES, SKIN_TONES } from '../avatar/avatar.ts'
 import { dateProblem, type PartialDate, PRECISIONS } from '../family/dates.ts'
 import { type Family, PARENT_KINDS, type ParentLink, type Partnership, type Person } from '../family/types.ts'
 import { TreeProblem } from './store.ts'
@@ -70,9 +70,9 @@ function readAvatar(value: unknown): Avatar | undefined {
     hairStyle: oneOf(HAIR_STYLES, value.hairStyle),
     hairColour: oneOf(HAIR_COLOURS, value.hairColour),
     skinTone: oneOf(SKIN_TONES, value.skinTone),
-    clothes: oneOf(CLOTHES_COLOURS, value.clothes),
+    clothes: isCustomColour(value.clothes) ? value.clothes : oneOf(CLOTHES_COLOURS, value.clothes),
     glasses: flag(value.glasses),
-    beard: flag(value.beard),
+    beard: typeof value.beard === 'string' ? oneOf(BEARD_STYLES, value.beard) : flag(value.beard),
   }
 }
 

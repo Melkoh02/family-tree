@@ -58,12 +58,12 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     let { family } = await load()
     const saved = family.people.find(({ id }) => id === ruth)!
     expect(saved).toMatchObject(details)
-    await saveAvatar(owner.db, saved.id, { sex: 'female', hairStyle: 'bun', hairColour: 'white', skinTone: 'tone-2', clothes: 'purple', glasses: true, beard: false })
+    await saveAvatar(owner.db, saved.id, { sex: 'female', hairStyle: 'bun', hairColour: 'white', skinTone: 'tone-2', clothes: '#7a5c99', glasses: true, beard: 'goatee' })
     await savePartnership(owner.db, family.partnerships[0].id, { type: 'married', startYear: 1960, ending: 'divorced', endYear: 1980 })
     await saveParentKind(owner.db, family.parentLinks.find(({ parentId }) => parentId === emil)!.id!, 'adoptive')
 
     ;({ family } = await load())
-    expect(family.people.find(({ id }) => id === ruth)!.avatar?.hairStyle).toBe('bun')
+    expect(family.people.find(({ id }) => id === ruth)!.avatar).toMatchObject({ hairStyle: 'bun', clothes: '#7a5c99', beard: 'goatee' })
     expect(family.partnerships).toMatchObject([{ partnerIds: [ruth, emil], ending: 'divorced', endYear: 1980 }])
     expect(family.parentLinks.map(({ childId, parentId, kind }) => [childId, parentId, kind])).toEqual(
       expect.arrayContaining([[ingrid, ruth, 'birth'], [ingrid, emil, 'adoptive']]),

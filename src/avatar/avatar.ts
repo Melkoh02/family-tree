@@ -22,15 +22,48 @@ export const AGES = [
 export const HAIR_STYLES = [
   { id: 'short', label: 'Short' },
   { id: 'parted', label: 'Side parting' },
+  { id: 'quiff', label: 'Quiff' },
+  { id: 'spiky', label: 'Spiky' },
+  { id: 'shaggy', label: 'Shaggy' },
+  { id: 'curly-top', label: 'Short curls' },
+  { id: 'flat-top', label: 'Flat top' },
   { id: 'buzz', label: 'Buzz cut' },
-  { id: 'bob', label: 'Bob' },
-  { id: 'long', label: 'Long' },
-  { id: 'ponytail', label: 'Ponytail' },
-  { id: 'braids', label: 'Braids' },
-  { id: 'bun', label: 'Bun' },
-  { id: 'curly', label: 'Curly' },
-  { id: 'afro', label: 'Afro' },
+  { id: 'cornrows', label: 'Cornrows' },
+  { id: 'mohawk', label: 'Mohawk' },
+  { id: 'top-knot', label: 'Top knot' },
+  { id: 'receding', label: 'Receding' },
   { id: 'bald', label: 'Balding' },
+  { id: 'shaved', label: 'No hair' },
+  { id: 'pixie', label: 'Pixie' },
+  { id: 'bob', label: 'Bob' },
+  { id: 'bob-fringe', label: 'Bob with a fringe' },
+  { id: 'long', label: 'Long' },
+  { id: 'long-parted', label: 'Long with a side parting' },
+  { id: 'long-fringe', label: 'Long with a fringe' },
+  { id: 'wavy', label: 'Wavy' },
+  { id: 'curly', label: 'Curly' },
+  { id: 'curly-long', label: 'Long curls' },
+  { id: 'afro', label: 'Afro' },
+  { id: 'locs', label: 'Locs' },
+  { id: 'braids', label: 'Braids' },
+  { id: 'side-braid', label: 'Side braid' },
+  { id: 'ponytail', label: 'Ponytail' },
+  { id: 'pigtails', label: 'Pigtails' },
+  { id: 'bun', label: 'Bun' },
+  { id: 'two-buns', label: 'Two buns' },
+  { id: 'headscarf', label: 'Headscarf' },
+] as const
+
+export const BEARD_STYLES = [
+  { id: 'stubble', label: 'Stubble' },
+  { id: 'moustache', label: 'Moustache' },
+  { id: 'handlebar', label: 'Handlebar moustache' },
+  { id: 'goatee', label: 'Goatee' },
+  { id: 'circle', label: 'Circle beard' },
+  { id: 'chinstrap', label: 'Chinstrap' },
+  { id: 'sideburns', label: 'Sideburns' },
+  { id: 'full', label: 'Full beard' },
+  { id: 'long', label: 'Long beard' },
 ] as const
 
 export const HAIR_COLOURS = [
@@ -65,9 +98,22 @@ export const CLOTHES_COLOURS = [
   { id: 'rust', label: 'Rust', value: '#A5563C' },
   { id: 'wine', label: 'Wine', value: '#8B3F4F' },
   { id: 'purple', label: 'Purple', value: '#7C6A8A' },
+  { id: 'red', label: 'Red', value: '#B23A36' },
+  { id: 'pink', label: 'Pink', value: '#D18C96' },
+  { id: 'coral', label: 'Coral', value: '#D9694F' },
+  { id: 'mint', label: 'Mint', value: '#8DB39A' },
+  { id: 'sky', label: 'Sky blue', value: '#86A9BF' },
+  { id: 'navy', label: 'Navy', value: '#26344F' },
+  { id: 'brown', label: 'Brown', value: '#6A4B3A' },
+  { id: 'cream', label: 'Cream', value: '#F3EBDA' },
+  { id: 'grey', label: 'Grey', value: '#9A9890' },
+  { id: 'black', label: 'Black', value: '#2A2928' },
 ] as const satisfies Colour[]
 
 export type AvatarSex = (typeof SEXES)[number]['id']
+export type BeardStyle = (typeof BEARD_STYLES)[number]['id']
+/** Any colour, such as "#2f5d62". */
+export type CustomColour = `#${string}`
 export type AvatarAge = (typeof AGES)[number]['id']
 
 export interface Avatar {
@@ -77,9 +123,10 @@ export interface Avatar {
   hairStyle: (typeof HAIR_STYLES)[number]['id']
   hairColour: (typeof HAIR_COLOURS)[number]['id']
   skinTone: (typeof SKIN_TONES)[number]['id']
-  clothes: (typeof CLOTHES_COLOURS)[number]['id']
+  clothes: (typeof CLOTHES_COLOURS)[number]['id'] | CustomColour
   glasses: boolean
-  beard: boolean
+  /** Avatars from before there were styles have true, for a full beard. */
+  beard: BeardStyle | boolean
 }
 
 export const DEFAULT_AVATAR: Avatar = {
@@ -101,4 +148,11 @@ export function ageFromYears({ birthYear, deathYear }: Pick<Person, 'birthYear' 
 
 export const canHaveBeard = (sex: AvatarSex, age: AvatarAge) => sex === 'male' && (age === 'adult' || age === 'old')
 
-export const colourOf = <T extends Colour>(colours: readonly T[], id: T['id']) => colours.find((colour) => colour.id === id)!.value
+export const beardOf = ({ beard }: Pick<Avatar, 'beard'>): BeardStyle | undefined => (beard === true ? 'full' : beard || undefined)
+
+/** Falls back to the first colour, so that one unknown colour never keeps a whole tree from opening. */
+export const colourOf = (colours: readonly Colour[], id: string) => (colours.find((colour) => colour.id === id) ?? colours[0]).value
+
+export const isCustomColour = (value: unknown): value is CustomColour => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+
+export const clothesColour = ({ clothes }: Pick<Avatar, 'clothes'>) => (isCustomColour(clothes) ? clothes : colourOf(CLOTHES_COLOURS, clothes))

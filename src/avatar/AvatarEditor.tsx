@@ -1,10 +1,13 @@
-import { type ReactNode, useId, useState } from 'react'
+import { type CSSProperties, type ReactNode, useId, useState } from 'react'
 import { fullName } from '../family/people.ts'
 import type { Person } from '../family/types.ts'
 import { treeMessage } from '../trees/store.ts'
 import { Dialog } from '../ui/Dialog.tsx'
 import { useSave } from '../ui/useSave.ts'
-import { ageFromYears, AGES, type Avatar, canHaveBeard, CLOTHES_COLOURS, DEFAULT_AVATAR, HAIR_COLOURS, HAIR_STYLES, SEXES, SKIN_TONES } from './avatar.ts'
+import {
+  ageFromYears, AGES, type Avatar, BEARD_STYLES, beardOf, canHaveBeard, CLOTHES_COLOURS, type CustomColour, DEFAULT_AVATAR, HAIR_COLOURS, HAIR_STYLES,
+  isCustomColour, SEXES, SKIN_TONES,
+} from './avatar.ts'
 import { AvatarArt } from './AvatarArt.tsx'
 import { PersonPortrait } from './PersonPortrait.tsx'
 import './avatar.css'
@@ -12,13 +15,16 @@ import './avatar.css'
 interface ChoicesProps<Id extends string> {
   legend: string
   options: readonly { id: Id; label: string; value?: string }[]
-  value: Id
+  /** Something else than an option when none of them is chosen. */
+  value: string
   onChange: (id: Id) => void
   /** Draws an option; otherwise it shows its colour, or its label. */
   draw?: (id: Id) => ReactNode
+  /** More ways to choose, after the options. */
+  children?: ReactNode
 }
 
-function Choices<Id extends string>({ legend, options, value, onChange, draw }: ChoicesProps<Id>) {
+function Choices<Id extends string>({ legend, options, value, onChange, draw, children }: ChoicesProps<Id>) {
   const name = useId()
   return (
     <fieldset className="choices">
@@ -30,8 +36,21 @@ function Choices<Id extends string>({ legend, options, value, onChange, draw }: 
             {draw ? draw(option.id) : option.value ? <span style={{ background: option.value }} /> : <span>{option.label}</span>}
           </label>
         ))}
+        {children}
       </div>
     </fieldset>
+  )
+}
+
+/** The last choice of clothes, which opens the browser's own colour picker. */
+function AnyColour({ colour, isChosen, onChange }: { colour?: CustomColour; isChosen: boolean; onChange: (colour: CustomColour) => void }) {
+  const value = colour ?? '#5b8c85'
+  return (
+    <label className={`choice-colour choice-any${isChosen ? ' is-chosen' : ''}`} title="Any colour">
+      {/* Choosing it counts at once, because closing the picker without a change tells the page nothing. */}
+      <input type="color" value={value} aria-label={isChosen ? 'Any colour, chosen' : 'Any colour'} onClick={() => onChange(value)} onChange={(event) => onChange(event.target.value as CustomColour)} />
+      <span style={{ '--chosen': colour } as CSSProperties} />
+    </label>
   )
 }
 
@@ -43,6 +62,8 @@ interface AvatarEditorProps {
 
 export function AvatarEditor({ person, onSave, onClose }: AvatarEditorProps) {
   const [avatar, setAvatar] = useState(person.avatar ?? DEFAULT_AVATAR)
+  /** Stays on offer after choosing one of the ready colours. */
+  const [customColour, setCustomColour] = useState(isCustomColour(avatar.clothes) ? avatar.clothes : undefined)
   const { save, isSaving, problem } = useSave(treeMessage)
   const titleId = useId()
   const age = avatar.age ?? ageFromYears(person)
@@ -77,21 +98,33 @@ export function AvatarEditor({ person, onSave, onClose }: AvatarEditorProps) {
             options={HAIR_STYLES}
             value={avatar.hairStyle}
             onChange={(hairStyle) => change({ hairStyle })}
-            draw={(hairStyle) => <AvatarArt avatar={{ ...avatar, hairStyle }} age={age} />}
+            draw={(hairStyle) => <AvatarArt avatar={{ ...avatar, hairStyle }} age={age} view="hair" />}
           />
+          {canHaveBeard(avatar.sex, age) && (
+            <Choices
+              legend="Beard"
+              options={[{ id: 'none', label: 'No beard' }, ...BEARD_STYLES]}
+              value={beardOf(avatar) ?? 'none'}
+              onChange={(id) => change({ beard: id === 'none' ? false : id })}
+              draw={(id) => <AvatarArt avatar={{ ...avatar, beard: id === 'none' ? false : id }} age={age} view="beard" />}
+            />
+          )}
           <Choices legend="Hair colour" options={HAIR_COLOURS} value={avatar.hairColour} onChange={(hairColour) => change({ hairColour })} />
-          <Choices legend="Clothes" options={CLOTHES_COLOURS} value={avatar.clothes} onChange={(clothes) => change({ clothes })} />
+          <Choices legend="Clothes" options={CLOTHES_COLOURS} value={avatar.clothes} onChange={(clothes) => change({ clothes })}>
+            <AnyColour
+              colour={customColour}
+              isChosen={isCustomColour(avatar.clothes)}
+              onChange={(clothes) => {
+                setCustomColour(clothes)
+                change({ clothes })
+              }}
+            />
+          </Choices>
           <div className="avatar-extras">
             <label>
               <input type="checkbox" checked={avatar.glasses} onChange={(event) => change({ glasses: event.target.checked })} />
               Glasses
             </label>
-            {canHaveBeard(avatar.sex, age) && (
-              <label>
-                <input type="checkbox" checked={avatar.beard} onChange={(event) => change({ beard: event.target.checked })} />
-                Beard
-              </label>
-            )}
           </div>
         </div>
         <footer className="dialog-footer">
