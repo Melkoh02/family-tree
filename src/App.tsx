@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
+import type { Avatar } from './avatar/avatar.ts'
+import { AvatarEditor } from './avatar/AvatarEditor.tsx'
 import { closeFamily, fullName } from './family/people.ts'
 import { samples } from './family/samples/index.ts'
 import { PersonSearch } from './PersonSearch.tsx'
@@ -8,9 +10,16 @@ export function App() {
   const [sampleId, setSampleId] = useState(() => samples.find(({ id }) => `#${id}` === location.hash)?.id ?? samples[0].id)
   const [selectedId, setSelectedId] = useState<string>()
   const [closeTo, setCloseTo] = useState<string>()
+  /** Avatars changed since the page opened, by person, for each sample. */
+  const [changedAvatars, setChangedAvatars] = useState<Record<string, Record<string, Avatar | undefined>>>({})
+  const [isEditingAvatar, setIsEditingAvatar] = useState(false)
   const treeRef = useRef<TreeViewHandle>(null)
 
-  const { family } = samples.find(({ id }) => id === sampleId)!
+  const family = useMemo(() => {
+    const { family: sample } = samples.find(({ id }) => id === sampleId)!
+    const changes = changedAvatars[sampleId] ?? {}
+    return { ...sample, people: sample.people.map((person) => (person.id in changes ? { ...person, avatar: changes[person.id] } : person)) }
+  }, [sampleId, changedAvatars])
   const shown = useMemo(() => (closeTo ? closeFamily(family, closeTo) : family), [family, closeTo])
   const selected = family.people.find(({ id }) => id === selectedId)
   const centre = family.people.find(({ id }) => id === closeTo)
@@ -26,6 +35,11 @@ export function App() {
     setSelectedId(id)
     if (shown.people.some((person) => person.id === id)) treeRef.current?.showPerson(id)
     else setCloseTo(undefined)
+  }
+
+  const saveAvatar = (avatar: Avatar | undefined) => {
+    setChangedAvatars((current) => ({ ...current, [sampleId]: { ...current[sampleId], [selectedId!]: avatar } }))
+    setIsEditingAvatar(false)
   }
 
   return (
@@ -49,15 +63,21 @@ export function App() {
           ) : (
             <p>{selected ? <strong>{fullName(selected)}</strong> : 'Choose someone to follow their lines'}</p>
           )}
+          {selected && (
+            <button type="button" className="link-button" onClick={() => setIsEditingAvatar(true)}>
+              {selected.avatar ? 'Change avatar' : 'Add avatar'}
+            </button>
+          )}
           {selected && selectedId !== closeTo && (
-            <button type="button" onClick={() => setCloseTo(selectedId)}>
+            <button type="button" className="link-button" onClick={() => setCloseTo(selectedId)}>
               {centre ? `Close family of ${selected.givenName}` : 'Show only close family'}
             </button>
           )}
-          {centre && <button type="button" onClick={() => setCloseTo(undefined)}>Show everyone</button>}
+          {centre && <button type="button" className="link-button" onClick={() => setCloseTo(undefined)}>Show everyone</button>}
         </div>
-        <TreeView ref={treeRef} family={shown} selectedId={selectedId} onSelect={toggleSelected} />
+        <TreeView ref={treeRef} family={shown} viewKey={`${sampleId}/${closeTo ?? ''}`} selectedId={selectedId} onSelect={toggleSelected} />
       </main>
+      {isEditingAvatar && selected && <AvatarEditor person={selected} onSave={saveAvatar} onClose={() => setIsEditingAvatar(false)} />}
     </div>
   )
 }

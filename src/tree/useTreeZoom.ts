@@ -15,7 +15,7 @@ const detailAt = (scale: number) => (scale >= 0.65 ? 'full' : scale >= READABLE_
 const duration = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350)
 
 /** Pans and zooms the tree by moving its element directly, so React does not render on every frame. */
-export function useTreeZoom(viewportRef: RefObject<HTMLDivElement | null>, contentRef: RefObject<HTMLDivElement | null>, layout: TreeLayout, focusId?: string) {
+export function useTreeZoom(viewportRef: RefObject<HTMLDivElement | null>, contentRef: RefObject<HTMLDivElement | null>, layout: TreeLayout, viewKey: string, focusId?: string) {
   const behaviour = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null)
   const transform = useRef<ZoomTransform>(zoomIdentity)
   const [percent, setPercent] = useState(100)
@@ -65,15 +65,19 @@ export function useTreeZoom(viewportRef: RefObject<HTMLDivElement | null>, conte
     }
   }, [contentRef, viewportRef])
 
-  // A new tree opens whole if its names stay readable, and otherwise around one person.
+  // Opening another tree starts whole if its names stay readable, and otherwise around one person.
+  // Changes to the tree already open leave the view where it is.
+  const openedKey = useRef<string>(null)
   useLayoutEffect(() => {
     const whole = fitted()
     behaviour.current!
       .scaleExtent([Math.min(whole.k, READABLE_SCALE) * 0.9, MAX_SCALE])
       .translateExtent([[-EDGE, -EDGE], [layout.width + EDGE, layout.height + EDGE]])
+    if (openedKey.current === viewKey) return
+    openedKey.current = viewKey
     const start = focusRef.current ?? layout.people[0]?.person.id
     moveTo(whole.k >= READABLE_SCALE || !start ? whole : (centredOn(start, START_SCALE) ?? whole), false)
-  }, [layout, fitted, centredOn, moveTo])
+  }, [layout, viewKey, fitted, centredOn, moveTo])
 
   // Moving with the keyboard brings the focused card into view.
   useEffect(() => {

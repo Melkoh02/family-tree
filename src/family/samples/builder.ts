@@ -1,5 +1,6 @@
-import type { Family, ParentKind, Partnership, Portrait } from '../types.ts'
-import { randomPortrait } from './portraits.ts'
+import { ageFromYears, type Avatar, type AvatarSex } from '../../avatar/avatar.ts'
+import type { Family, ParentKind, Partnership } from '../types.ts'
+import { randomAvatar } from './avatars.ts'
 import { createRandom } from './random.ts'
 
 type Dates = { from?: number; to?: number; type?: Partnership['type']; ending?: Partnership['ending'] }
@@ -11,19 +12,19 @@ export function createFamily(name: string, seed = 1) {
 
   const builder = {
     family,
-    /** `portrait: null` means no photo. Left out, a stand-in portrait is drawn. */
-    person(fullName: string, birthYear?: number, deathYear?: number, portrait?: Portrait | null) {
+    /** `avatar: null` shows initials. Left out, a random avatar is drawn. */
+    person(fullName: string, sex: AvatarSex = 'female', birthYear?: number, deathYear?: number, avatar?: Avatar | null) {
       const [givenName, ...rest] = fullName.split(' ')
       const id = givenName.toLowerCase()
       if (family.people.some((person) => person.id === id)) throw new Error(`Two people called ${id}`)
-      const drawn = randomPortrait(random, birthYear ?? 1950)
+      const drawn = randomAvatar(random, sex, ageFromYears({ birthYear, deathYear }) === 'old')
       family.people.push({
         id,
         givenName,
         familyName: rest.join(' '),
         birthYear,
         deathYear,
-        portrait: portrait === null ? undefined : (portrait ?? drawn),
+        avatar: avatar === null ? undefined : (avatar ?? drawn),
       })
       return builder
     },

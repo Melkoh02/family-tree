@@ -16,6 +16,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 - Sign up, sign in, delete account
 - Create a tree; add, edit and remove people, partnerships and parents
 - Tree view: pan, zoom, search, and centring on any person
+- A customizable avatar for each person
 - Person profile with family grouped by partnership, and life events
 - Dates page and email reminders
 - Invites with three roles: owner, can edit, can view
@@ -24,7 +25,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 
 ### Later
 
-- Photo albums and written stories (v1 allows one portrait per person)
+- Photos of people, photo albums and written stories
 - GEDCOM import and export. The data model below is shaped so this fits.
 - Merging trees, matching with other users' trees, DNA, native apps
 
@@ -33,8 +34,9 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 | Topic | Choice | Reason |
 |---|---|---|
 | Look | A, warm heirloom: album pages, framed portraits, Newsreader type, oxblood accent | Chosen 29 December 2026 |
+| Portraits | Drawn avatars, no photos in the first versions | Chosen 29 December 2026. Nothing to upload, store or moderate |
 | Frontend | React, TypeScript, Vite | Same as your recent web projects |
-| Backend | Supabase (Postgres, auth, storage, functions) | Family links are relational, and access rules can be enforced in the database |
+| Backend | Supabase (Postgres, auth, functions) | Family links are relational, and access rules can be enforced in the database |
 | Tree drawing | HTML cards, SVG lines, `d3-zoom` for pan and zoom | Cards stay accessible and easy to style |
 | Tree layout | Our own layout code | Beat `elkjs` in the trial, see below |
 | Tests | Vitest, plus database access-rule tests | Relationship logic and privacy are where bugs hurt most |
@@ -48,11 +50,13 @@ Backend alternative: Firebase, which `self-tracker` already uses. You know it, b
 | `trees` | Name, owner, public link on or off, link token |
 | `tree_members` | User, tree, role, and optionally which person in the tree they are |
 | `invites` | Email, role, hashed token, expiry |
-| `people` | Names, birth and death dates and places, living status, portrait |
+| `people` | Names, birth and death dates and places, living status, avatar |
 | `partnerships` | Two people, type (married, partners), start, end, how it ended |
 | `parent_links` | Child, parent, kind (birth, adoptive, step, foster), start date |
 | `life_events` | Person, date, title, note |
 | `reminder_settings` | User, tree, which dates, how far ahead, time zone |
+
+An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes, glasses and beard. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
 
 Rules that keep this sound:
 
@@ -70,7 +74,7 @@ Users enter details about relatives who never signed up, including children. Thi
 
 - Trees are private by default.
 - People count as living unless they have a death date, are marked as deceased, or were born over 110 years ago.
-- The public link is served by a function that removes living people's names, photos and dates before sending anything. Hiding them in the page is not enough.
+- The public link is served by a function that removes living people's names, avatars and dates before sending anything. Hiding them in the page is not enough.
 - Public pages ask search engines not to index them.
 - Anyone can request removal of their own details, even without an account.
 - Export and full deletion are in version 1.
@@ -105,22 +109,22 @@ Both layouts drew the same sample families. For 500 people:
 
 | | Our layout | `elkjs` |
 |---|---|---|
-| Couples standing side by side | 147 of 149 | 92 of 149 |
-| Places where lines of different families cross | 44 | 627 |
-| Time to lay out | about 0.1 s | about 1.9 s |
+| Couples standing side by side | 152 of 152 | 99 of 152 |
+| Places where lines of different families cross | 70 | 629 |
+| Time to lay out | about 0.1 s | about 2 s |
 
 - **Hard families work.** Three marriages, two sets of parents, cousins who marry and marriages a generation apart all draw without shared lines or lines over cards. Tests check this on every sample and on generated families.
 - **Panning and zooming stay smooth** with 500 people: about 12 ms a frame on the development machine. Not yet measured on a real phone.
-- **A whole tree of 500 is not readable.** It is about 30,000 px wide and fits the screen only at 5% zoom. Large trees should open on one person's close family (15 people for the person tried), with the whole tree as an option.
-- **Zoomed out, cards show less but larger**: first names only, then portraits only.
+- **A whole tree of 500 is not readable.** It is about 30,000 px wide and fits the screen only at 5% zoom. Large trees should open on one person's close family (15 people for a typical person), with the whole tree as an option. Close family includes all descendants, so an early ancestor can still bring in hundreds.
+- **Zoomed out, cards show less but larger**: first names only, then avatars only.
 
 ## Main risks
 
 | Risk | Response |
 |---|---|
 | Tangled trees are unreadable | Open large trees on one person's close family |
-| Portrait cards are tall, so fewer people fit on screen | Cards show only a name or portrait when zoomed out |
-| Many people have no photo | Initials in photo corners, tried in the trial; confirm the look before milestone 3 |
+| Portrait cards are tall, so fewer people fit on screen | Cards show only a name or avatar when zoomed out |
+| Avatars cannot match everyone | Add hair styles and other options as people ask; initials always work |
 | Private details leak | Rules in the database, tests for every role, server-side removal |
 | Two relatives edit the same person | Detect the conflict and show both versions, never silently overwrite |
 | Reminder emails land in spam | Verified sending domain, unsubscribe link, one digest rather than many emails |
@@ -129,5 +133,5 @@ Both layouts drew the same sample families. For 500 people:
 
 - Supabase or Firebase
 - App name and domain
-- Free, paid or both; this sets limits on people, storage and emails
+- Free, paid or both; this sets limits on people and emails
 - Launch countries and languages; name order and date formats depend on it

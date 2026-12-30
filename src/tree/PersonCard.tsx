@@ -1,7 +1,7 @@
 import { memo } from 'react'
+import { PersonPortrait } from '../avatar/PersonPortrait.tsx'
 import { fullName, lifeYears } from '../family/people.ts'
 import type { PlacedPerson } from './layout/index.ts'
-import { PortraitImage } from './PortraitImage.tsx'
 
 interface PersonCardProps {
   placed: PlacedPerson
@@ -21,7 +21,7 @@ export const PersonCard = memo(function PersonCard({ placed, isSelected, onSelec
       aria-label={[fullName(person), lifeYears(person)].filter(Boolean).join(', ')}
       onClick={() => onSelect(person.id)}
     >
-      <PortraitImage person={person} />
+      <PersonPortrait person={person} />
       <span className="card-caption">
         <strong className="card-name">
           {person.givenName} <span className="card-family">{person.familyName}</span>

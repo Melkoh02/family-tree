@@ -12,6 +12,8 @@ export interface TreeViewHandle {
 
 interface TreeViewProps {
   family: Family
+  /** Changes when a different tree or part of it is opened, which resets the view. */
+  viewKey: string
   selectedId?: string
   onSelect: (id: string) => void
   ref?: Ref<TreeViewHandle>
@@ -19,11 +21,11 @@ interface TreeViewProps {
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
-export function TreeView({ family, selectedId, onSelect, ref }: TreeViewProps) {
+export function TreeView({ family, viewKey, selectedId, onSelect, ref }: TreeViewProps) {
   const layout = useMemo(() => layoutTree(family), [family])
   const viewportRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
-  const { percent, zoomBy, showAll, showPerson } = useTreeZoom(viewportRef, contentRef, layout, selectedId)
+  const { percent, zoomBy, showAll, showPerson } = useTreeZoom(viewportRef, contentRef, layout, viewKey, selectedId)
   useImperativeHandle(ref, () => ({ showPerson }), [showPerson])
 
   return (
