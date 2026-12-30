@@ -1,0 +1,5 @@
+# Settings for the Supabase CLI. Anything left out uses its default.
+project_id = "family-tree"
+
+[db]
+major_version = 17
