@@ -52,6 +52,10 @@ describe('every table', () => {
     for (const user of ['owner', 'editor', 'viewer'] as const) expect(await count(user, table), user).toBeGreaterThan(0)
   })
 
+  it('has no function open to signed-out visitors', async () => {
+    expect(await db.sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute')`)).toEqual([])
+  })
+
   it('has no function that reads past the rules without a fixed search path', async () => {
     const functions = await db.sql(`
       select proname from pg_proc

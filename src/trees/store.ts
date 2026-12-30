@@ -29,6 +29,9 @@ export type NewLinks = { partnership: NewPartnership } | { parentLinks: NewParen
 /** Someone else saved the same person first. */
 export class ConflictError extends Error {}
 
+/** A problem whose message is written for the person using the app. */
+export class TreeProblem extends Error {}
+
 type DateColumns<Name extends string> = Record<`${Name}_year` | `${Name}_month` | `${Name}_day`, number | null> & Record<`${Name}_precision`, Precision>
 
 type PersonRow = DateColumns<'birth'> &
@@ -123,7 +126,7 @@ interface Result<T> {
   error: { message: string } | null
 }
 
-async function unwrap<T>(request: PromiseLike<Result<T>>): Promise<T> {
+export async function unwrap<T>(request: PromiseLike<Result<T>>): Promise<T> {
   const { data, error } = await request
   if (error) throw error
   return data
@@ -144,7 +147,7 @@ async function loadRows<Row>(db: SupabaseClient, table: string, treeId: string):
 }
 
 /** A change that touched nothing means the row is gone, or this person may not change it. */
-async function changeOne(request: PromiseLike<Result<unknown[] | null>>): Promise<void> {
+export async function changeOne(request: PromiseLike<Result<unknown[] | null>>): Promise<void> {
   if ((await unwrap(request))?.length !== 1) throw new Error('Nothing was changed')
 }
 
@@ -256,6 +259,7 @@ export const deleteParentLink = (db: SupabaseClient, id: string) => changeOne(db
 /** What to tell someone when loading or saving fails. */
 export function treeMessage(error: unknown): string {
   if (error instanceof ConflictError) return 'Someone else changed this person while you were editing. Close this and open it again to see their changes.'
+  if (error instanceof TreeProblem) return error.message
   const { code, message = '' } = (error ?? {}) as { code?: string; message?: string }
   if (message.includes('own ancestor')) return 'That would make someone their own ancestor. Check who is the parent and who is the child.'
   if (code === '23505') return 'They are already linked that way.'
