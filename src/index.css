@@ -167,7 +167,7 @@ body {
   color: var(--ink);
 }
 
-.focus-bar button {
+.link-button {
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -177,4 +177,19 @@ body {
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
+}
+
+.button {
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid var(--accent);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: var(--accent);
+  color: var(--on-accent);
 }

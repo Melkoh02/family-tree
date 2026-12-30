@@ -1,13 +1,6 @@
-export type ParentKind = 'birth' | 'adoptive' | 'step' | 'foster'
+import type { Avatar } from '../avatar/avatar.ts'
 
-export interface Portrait {
-  skin: string
-  hair: string
-  hairStyle: 'short' | 'long' | 'bun' | 'curly' | 'bald'
-  shirt: string
-  beard?: boolean
-  glasses?: boolean
-}
+export type ParentKind = 'birth' | 'adoptive' | 'step' | 'foster'
 
 export interface Person {
   id: string
@@ -15,8 +8,8 @@ export interface Person {
   familyName: string
   birthYear?: number
   deathYear?: number
-  /** Missing for the many people nobody has a photo of. */
-  portrait?: Portrait
+  /** Without one, the card shows their initials. */
+  avatar?: Avatar
 }
 
 export interface Partnership {
