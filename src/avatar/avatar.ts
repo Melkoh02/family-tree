@@ -121,8 +121,8 @@ export interface Avatar {
   /** Left out, the avatar follows the person's birth and death years. */
   age?: AvatarAge
   hairStyle: (typeof HAIR_STYLES)[number]['id']
-  hairColour: (typeof HAIR_COLOURS)[number]['id']
-  skinTone: (typeof SKIN_TONES)[number]['id']
+  hairColour: (typeof HAIR_COLOURS)[number]['id'] | CustomColour
+  skinTone: (typeof SKIN_TONES)[number]['id'] | CustomColour
   clothes: (typeof CLOTHES_COLOURS)[number]['id'] | CustomColour
   glasses: boolean
   /** Avatars from before there were styles have true, for a full beard. */
@@ -150,9 +150,7 @@ export const canHaveBeard = (sex: AvatarSex, age: AvatarAge) => sex === 'male' &
 
 export const beardOf = ({ beard }: Pick<Avatar, 'beard'>): BeardStyle | undefined => (beard === true ? 'full' : beard || undefined)
 
-/** Falls back to the first colour, so that one unknown colour never keeps a whole tree from opening. */
-export const colourOf = (colours: readonly Colour[], id: string) => (colours.find((colour) => colour.id === id) ?? colours[0]).value
-
 export const isCustomColour = (value: unknown): value is CustomColour => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
 
-export const clothesColour = ({ clothes }: Pick<Avatar, 'clothes'>) => (isCustomColour(clothes) ? clothes : colourOf(CLOTHES_COLOURS, clothes))
+/** The value of a ready or custom colour. Falls back to the first one, so that an unknown colour never keeps a whole tree from opening. */
+export const colourOf = (colours: readonly Colour[], id: string) => (isCustomColour(id) ? id : (colours.find((colour) => colour.id === id) ?? colours[0]).value)

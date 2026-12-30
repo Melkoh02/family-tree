@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageFromYears, beardOf, canHaveBeard, clothesColour } from './avatar.ts'
+import { ageFromYears, beardOf, canHaveBeard, CLOTHES_COLOURS, colourOf } from './avatar.ts'
 
 describe('ageFromYears', () => {
   it.each([
@@ -37,8 +37,8 @@ it('keeps the beard of avatars from before there were styles', () => {
   expect(beardOf({ beard: 'goatee' })).toBe('goatee')
 })
 
-it('takes ready and custom colours for clothes, and survives anything else', () => {
-  expect(clothesColour({ clothes: 'teal' })).toBe('#2F5D62')
-  expect(clothesColour({ clothes: '#12abef' })).toBe('#12abef')
-  expect(clothesColour({ clothes: '#nonsense' })).toBe('#2F5D62')
+it('takes ready and custom colours, and survives anything else', () => {
+  expect(colourOf(CLOTHES_COLOURS, 'teal')).toBe('#2F5D62')
+  expect(colourOf(CLOTHES_COLOURS, '#12abef')).toBe('#12abef')
+  expect(colourOf(CLOTHES_COLOURS, '#nonsense')).toBe('#2F5D62')
 })
