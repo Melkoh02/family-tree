@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-30
+
+### Changed
+
+- The app is now called Kin, and lives at [kin.melkoh.dev](https://kin.melkoh.dev/)
+
 ## [0.1.0] - 2026-12-30
 
 First release.
@@ -20,4 +26,5 @@ First release.
 - Trees can't be shared with other people yet
 - Only members of the project's Supabase organization can confirm an account until an email service is set up
 
-[0.1.0]: https://github.com/Melkoh02/family-tree/releases/tag/v0.1.0
+[0.1.1]: https://github.com/Melkoh02/kin/releases/tag/v0.1.1
+[0.1.0]: https://github.com/Melkoh02/kin/releases/tag/v0.1.0
