@@ -1,4 +1,4 @@
-import { type Avatar, type AvatarAge, beardOf, canHaveBeard, clothesColour, colourOf, HAIR_COLOURS, SKIN_TONES } from './avatar.ts'
+import { type Avatar, type AvatarAge, beardOf, canHaveBeard, CLOTHES_COLOURS, colourOf, HAIR_COLOURS, SKIN_TONES } from './avatar.ts'
 import { BEARD_SHAPES, HAIR_SHAPES, HEADSCARF } from './hair.ts'
 
 /** The head is drawn for an adult; children get a larger head on a smaller body. */
@@ -34,7 +34,7 @@ export function AvatarArt({ avatar, age, isAged = false, view = 'all' }: AvatarA
   const skin = colourOf(SKIN_TONES, avatar.skinTone)
   const [bodyWidth, bodyHeight] = BODY_BY_AGE[age]
   const isFemale = sex === 'female'
-  const clothes = clothesColour(avatar)
+  const clothes = colourOf(CLOTHES_COLOURS, avatar.clothes)
   // Unknown styles are left out, in case a newer version of the app saved them.
   const hairShapes = HAIR_SHAPES[hairStyle] ?? {}
   const beardStyle = canHaveBeard(sex, age) ? beardOf(avatar) : undefined

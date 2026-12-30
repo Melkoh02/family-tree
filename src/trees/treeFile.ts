@@ -44,6 +44,8 @@ function oneOf<T extends string>(options: readonly { id: T }[], value: unknown):
   return value as T
 }
 
+const colour = <T extends string>(colours: readonly { id: T }[], value: unknown) => (isCustomColour(value) ? value : oneOf(colours, value))
+
 function flag(value: unknown): boolean {
   check(value === undefined || typeof value === 'boolean')
   return value === true
@@ -68,9 +70,9 @@ function readAvatar(value: unknown): Avatar | undefined {
     sex: oneOf(SEXES, value.sex),
     ...(value.age !== undefined && { age: oneOf(AGES, value.age) }),
     hairStyle: oneOf(HAIR_STYLES, value.hairStyle),
-    hairColour: oneOf(HAIR_COLOURS, value.hairColour),
-    skinTone: oneOf(SKIN_TONES, value.skinTone),
-    clothes: isCustomColour(value.clothes) ? value.clothes : oneOf(CLOTHES_COLOURS, value.clothes),
+    hairColour: colour(HAIR_COLOURS, value.hairColour),
+    skinTone: colour(SKIN_TONES, value.skinTone),
+    clothes: colour(CLOTHES_COLOURS, value.clothes),
     glasses: flag(value.glasses),
     beard: typeof value.beard === 'string' ? oneOf(BEARD_STYLES, value.beard) : flag(value.beard),
   }

@@ -35,12 +35,12 @@ describe('any other file', () => {
     expect(readTree(file({})).people).toHaveLength(2)
   })
 
-  it('keeps every kind of beard and clothes', () => {
+  it('keeps every kind of beard and colour', () => {
     const avatar = { sex: 'male', hairStyle: 'quiff', hairColour: 'red', skinTone: 'tone-1', clothes: '#12abEF', glasses: false, beard: 'goatee' }
     const read = (change: object) => readTree(file({ people: [{ ...person, avatar: { ...avatar, ...change } }] })).people[0].avatar
     expect(read({})).toEqual(avatar)
-    expect(read({ beard: true, clothes: 'navy' })).toEqual({ ...avatar, beard: true, clothes: 'navy' })
-    for (const change of [{ clothes: 'url(#x)' }, { clothes: '#12345' }, { beard: 'huge' }]) expect(() => read(change)).toThrow('isn’t a tree')
+    expect(read({ beard: true, clothes: 'navy', hairColour: '#00ff88', skinTone: '#88aaff' })).toEqual({ ...avatar, beard: true, clothes: 'navy', hairColour: '#00ff88', skinTone: '#88aaff' })
+    for (const change of [{ clothes: 'url(#x)' }, { clothes: '#12345' }, { hairColour: 'teal' }, { skinTone: '#ggg000' }, { beard: 'huge' }]) expect(() => read(change)).toThrow('isn’t a tree')
   })
 
   it.each([
