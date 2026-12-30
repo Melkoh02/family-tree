@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-30
+
+### Added
+
+- The any-colour picker for avatars now also works for skin tone and hair colour
+
 ## [0.3.0] - 2026-12-30
 
 ### Added
@@ -70,6 +76,7 @@ First release.
 - Trees can't be shared with other people yet
 - Only members of the project's Supabase organization can confirm an account until an email service is set up
 
+[0.4.0]: https://github.com/Melkoh02/kin/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Melkoh02/kin/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Melkoh02/kin/releases/tag/v0.2.0
 [0.1.2]: https://github.com/Melkoh02/kin/releases/tag/v0.1.2
