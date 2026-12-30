@@ -37,7 +37,7 @@ export function SignIn({ auth, onSeeSamples }: SignInProps) {
     return (
       <AccountPage title="Check your email">
         <p role="status">If there is an account for this address, a link to choose a new password is on its way to <strong>{sentTo}</strong>.</p>
-        <p className="hint">Nothing after a few minutes? Check your spam folder.</p>
+        <p className="hint">Nothing after a few minutes? Check your spam folder, or ask the person who runs Kin for a new password.</p>
         <button type="button" className="button" onClick={() => open('signIn')}>Back to sign in</button>
       </AccountPage>
     )

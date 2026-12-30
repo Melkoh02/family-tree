@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import pg from 'pg'
 
 type Row = Record<string, unknown>
@@ -21,7 +22,7 @@ async function connect(): Promise<Pick<Database, 'sql' | 'close'>> {
     await client.connect()
     return { sql: async (text, values) => (await client.query(text, values)).rows, close: () => client.end() }
   }
-  const database = new PGlite()
+  const database = new PGlite({ extensions: { pgcrypto } })
   await database.exec(await readFile(new URL('./supabase-stand-in.sql', import.meta.url), 'utf8'))
   const migrations = new URL('../migrations/', import.meta.url)
   for (const file of (await readdir(migrations)).sort()) await database.exec(await readFile(new URL(file, migrations), 'utf8'))
