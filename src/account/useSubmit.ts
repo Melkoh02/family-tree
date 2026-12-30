@@ -2,7 +2,7 @@ import type { AuthError } from '@supabase/supabase-js'
 import { type FormEvent, useState } from 'react'
 import { authMessage } from './authMessage.ts'
 
-type Send = (values: { email: string; password: string }) => Promise<{ error: AuthError | null }>
+type Send = (values: { name: string; email: string; password: string }) => Promise<{ error: AuthError | null }>
 
 /** Sends a form once at a time and keeps the last error. */
 export function useSubmit(send: Send, onDone?: (email: string) => void) {
@@ -16,7 +16,7 @@ export function useSubmit(send: Send, onDone?: (email: string) => void) {
     const email = String(values.get('email') ?? '').trim()
     setIsSending(true)
     setError(undefined)
-    const result = await send({ email, password: String(values.get('password') ?? '') })
+    const result = await send({ name: String(values.get('name') ?? '').trim(), email, password: String(values.get('password') ?? '') })
     setIsSending(false)
     if (result.error) setError(result.error)
     else onDone?.(email)

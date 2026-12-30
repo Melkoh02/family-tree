@@ -22,7 +22,7 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     const db = createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false } })
     const login = { email: `${randomUUID()}@example.test`, password: randomUUID() }
     await db.auth.signUp(login)
-    await admin.query('update auth.users set email_confirmed_at = now() where email = $1', [login.email])
+    await admin.query(`update accounts set status = 'approved' where email = $1`, [login.email])
     const { data, error } = await db.auth.signInWithPassword(login)
     if (error) throw error
     return { db, id: data.user.id }

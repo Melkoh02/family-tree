@@ -5,7 +5,7 @@ import { PasswordField } from './PasswordField.tsx'
 import { openedFromBadLink } from './supabase.ts'
 import { useSubmit } from './useSubmit.ts'
 
-/** Where emailed links lead: this page, wherever it is hosted. */
+/** Where the link in a password reset email leads: this page, wherever it is hosted. */
 const appAddress = () => location.origin + location.pathname
 
 type Mode = 'signIn' | 'signUp' | 'reset'
@@ -36,15 +36,8 @@ export function SignIn({ auth, onSeeSamples }: SignInProps) {
   if (sentTo)
     return (
       <AccountPage title="Check your email">
-        {/* Says the same whether or not the address has an account, so nobody can find out who has one. */}
-        <p role="status">
-          {mode === 'signUp' ? 'To finish, open the link we sent to ' : 'If there is an account for this address, a link to choose a new password is on its way to '}
-          <strong>{sentTo}</strong>.
-        </p>
-        <p className="hint">
-          Nothing after a few minutes? Check your spam folder.
-          {mode === 'signUp' && ' If you already have an account, sign in instead.'}
-        </p>
+        <p role="status">If there is an account for this address, a link to choose a new password is on its way to <strong>{sentTo}</strong>.</p>
+        <p className="hint">Nothing after a few minutes? Check your spam folder.</p>
         <button type="button" className="button" onClick={() => open('signIn')}>Back to sign in</button>
       </AccountPage>
     )
@@ -52,7 +45,7 @@ export function SignIn({ auth, onSeeSamples }: SignInProps) {
   return (
     <AccountPage title={TEXT[mode].title}>
       {notice && <p className="notice" role="status">{notice}</p>}
-      <SignInForm key={mode} mode={mode} auth={auth} onSent={mode === 'signIn' ? undefined : setSentTo} onForgot={() => open('reset')} />
+      <SignInForm key={mode} mode={mode} auth={auth} onSent={mode === 'reset' ? setSentTo : undefined} onForgot={() => open('reset')} />
       <div className="account-links">
         {mode === 'signIn' ? (
           <button type="button" className="link-button" onClick={() => open('signUp')}>Create an account</button>
@@ -73,31 +66,28 @@ interface SignInFormProps {
 }
 
 function SignInForm({ mode, auth, onSent, onForgot }: SignInFormProps) {
-  const [email, setEmail] = useState('')
-  const [wasResent, setWasResent] = useState(false)
-  const { onSubmit, isSending, error, message } = useSubmit((values) => {
-    setWasResent(false)
-    if (mode === 'signUp') return auth.signUp({ ...values, options: { emailRedirectTo: appAddress() } })
+  const { onSubmit, isSending, message } = useSubmit((values) => {
+    if (mode === 'signUp') return auth.signUp({ email: values.email, password: values.password, options: { data: { name: values.name } } })
     if (mode === 'reset') return auth.resetPasswordForEmail(values.email, { redirectTo: appAddress() })
     return auth.signInWithPassword(values)
   }, onSent)
 
-  const resend = async () => {
-    const { error: failed } = await auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: appAddress() } })
-    if (!failed) setWasResent(true)
-  }
-
   return (
     <form onSubmit={onSubmit}>
+      {mode === 'signUp' && (
+        <label className="field">
+          Your name
+          <input name="name" required maxLength={100} autoComplete="name" />
+        </label>
+      )}
       <label className="field">
         Email
-        <input name="email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <input name="email" type="email" required autoComplete="email" />
       </label>
       {mode !== 'reset' && <PasswordField label="Password" isNew={mode === 'signUp'} />}
       {mode === 'signIn' && <button type="button" className="link-button" onClick={onForgot}>Forgot your password?</button>}
       <div role="alert">{message && <p className="error">{message}</p>}</div>
-      {error?.code === 'email_not_confirmed' &&
-        (wasResent ? <p role="status">We sent it again.</p> : <button type="button" className="link-button" onClick={resend}>Send the link again</button>)}
+      {mode === 'signUp' && <p className="hint">New accounts are approved by hand, so you may have to wait a little before you can start.</p>}
       <button type="submit" className="button button-primary" aria-disabled={isSending}>{isSending ? 'One moment…' : TEXT[mode].button}</button>
     </form>
   )

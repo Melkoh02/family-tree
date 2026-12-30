@@ -136,3 +136,62 @@
 .account-menu [role='alert']:empty {
   margin-left: -14px;
 }
+
+.account-page .check-result:empty {
+  display: none;
+}
+
+.account-page > .button-primary {
+  margin-bottom: 14px;
+}
+
+.accounts {
+  margin-top: 28px;
+}
+
+.accounts h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.accounts p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.accounts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accounts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 12px 0;
+  border-top: 1px solid #e3d5bc;
+}
+
+.accounts li > div:first-child {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.accounts li span {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
+}
