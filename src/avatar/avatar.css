@@ -107,6 +107,18 @@
   box-shadow: 0 0 0 3px var(--accent);
 }
 
+.choice-any span {
+  /* The chosen colour, in a ring that still says any colour will do. */
+  padding: 6px;
+  background:
+    linear-gradient(var(--chosen, transparent), var(--chosen, transparent)) content-box,
+    conic-gradient(#b23a36, #c99a2e, #4b7a5a, #36576b, #7c6a8a, #b23a36);
+}
+
+.choice-any.is-chosen span {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
 .choice-drawing .portrait {
   width: 60px;
   height: 60px;

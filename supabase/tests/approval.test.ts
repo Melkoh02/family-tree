@@ -86,3 +86,35 @@ describe('deciding about accounts', () => {
     await expect(decide('owner', 'viewer', 'admin')).rejects.toThrow('check constraint')
   })
 })
+
+describe('setting a password', () => {
+  const setPassword = (admin: User, user: User, password: string | null = 'new-password') =>
+    db.as(family.users[admin], 'select set_password($1, $2)', [family.users[user], password])
+  const matches = async (user: User, password: string) =>
+    (await db.sql('select encrypted_password = extensions.crypt($1, encrypted_password) as matches from auth.users where id = $2', [password, family.users[user]]))[0].matches
+
+  it('replaces it and signs them out, and leaves everyone else alone', async () => {
+    await makeAdmin('owner')
+    for (const user of ['viewer', 'editor'] as const) await db.sql('insert into auth.sessions (id, user_id) values (gen_random_uuid(), $1)', [family.users[user]])
+    await setPassword('owner', 'viewer')
+    expect(await matches('viewer', 'new-password')).toBe(true)
+    expect(await matches('editor', 'new-password')).not.toBe(true)
+    expect(await db.sql('select user_id from auth.sessions where user_id = any($1)', [Object.values(family.users)])).toEqual([{ user_id: family.users.editor }])
+  })
+
+  it('is refused for everyone else, and for admin accounts', async () => {
+    await expect(setPassword('owner', 'viewer')).rejects.toThrow('Only an admin')
+    await expect(setPassword('owner', 'owner')).rejects.toThrow('Only an admin')
+    await makeAdmin('owner')
+    await makeAdmin('editor')
+    await expect(setPassword('owner', 'owner')).rejects.toThrow('Only an admin')
+    await expect(setPassword('owner', 'editor')).rejects.toThrow('Only an admin')
+    await setStatus('owner', 'blocked')
+    await expect(setPassword('owner', 'viewer')).rejects.toThrow('Only an admin')
+  })
+
+  it.each([['short', '1234567'], ['long', 'é'.repeat(37)], ['missing', null]])('refuses a password that is %s', async (_, password) => {
+    await makeAdmin('owner')
+    await expect(setPassword('owner', 'viewer', password)).rejects.toThrow('8 to 72')
+  })
+})

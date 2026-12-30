@@ -29,6 +29,9 @@ export type NewLinks = { partnership: NewPartnership } | { parentLinks: NewParen
 /** Someone else saved the same person first. */
 export class ConflictError extends Error {}
 
+/** A problem whose message is written for the person using the app. */
+export class TreeProblem extends Error {}
+
 type DateColumns<Name extends string> = Record<`${Name}_year` | `${Name}_month` | `${Name}_day`, number | null> & Record<`${Name}_precision`, Precision>
 
 type PersonRow = DateColumns<'birth'> &
@@ -123,7 +126,7 @@ interface Result<T> {
   error: { message: string } | null
 }
 
-async function unwrap<T>(request: PromiseLike<Result<T>>): Promise<T> {
+export async function unwrap<T>(request: PromiseLike<Result<T>>): Promise<T> {
   const { data, error } = await request
   if (error) throw error
   return data
@@ -144,7 +147,7 @@ async function loadRows<Row>(db: SupabaseClient, table: string, treeId: string):
 }
 
 /** A change that touched nothing means the row is gone, or this person may not change it. */
-async function changeOne(request: PromiseLike<Result<unknown[] | null>>): Promise<void> {
+export async function changeOne(request: PromiseLike<Result<unknown[] | null>>): Promise<void> {
   if ((await unwrap(request))?.length !== 1) throw new Error('Nothing was changed')
 }
 
@@ -202,6 +205,38 @@ export async function createTree(db: SupabaseClient, name: string): Promise<stri
   return (await unwrap(db.from('trees').insert({ name }).select('id').single()))!.id
 }
 
+/** How many rows to add in one request. */
+const BATCH_SIZE = 500
+
+async function insertAll(db: SupabaseClient, table: string, rows: object[]): Promise<void> {
+  for (let start = 0; start < rows.length; start += BATCH_SIZE) await unwrap(db.from(table).insert(rows.slice(start, start + BATCH_SIZE)))
+}
+
+/** Creates a tree with everyone from a file in it. If any of it fails, no half tree stays behind. */
+export async function createTreeFrom(db: SupabaseClient, family: Family): Promise<string> {
+  const treeId = await createTree(db, family.name)
+  try {
+    // Rows added together are later read back by id, so sorted ids keep everyone in order.
+    const newIds = family.people.map(() => crypto.randomUUID()).sort()
+    const ids = new Map(family.people.map(({ id }, i) => [id, newIds[i]]))
+    await insertAll(db, 'people', family.people.map((person) => ({ id: ids.get(person.id), tree_id: treeId, ...fromPerson(person), avatar: person.avatar ?? null })))
+
+    const partnershipIds = family.partnerships.map(() => crypto.randomUUID()).sort()
+    await insertAll(db, 'partnerships', family.partnerships.map(({ partnerIds, ...rest }, i) => (
+      { id: partnershipIds[i], tree_id: treeId, person_a_id: ids.get(partnerIds[0]), person_b_id: ids.get(partnerIds[1]), ...fromPartnership(rest) }
+    )))
+
+    const linkIds = family.parentLinks.map(() => crypto.randomUUID()).sort()
+    await insertAll(db, 'parent_links', family.parentLinks.map(({ childId, parentId, kind, startYear }, i) => (
+      { id: linkIds[i], tree_id: treeId, child_id: ids.get(childId), parent_id: ids.get(parentId), kind, start_year: startYear ?? null }
+    )))
+  } catch (error) {
+    await deleteTree(db, treeId).catch(() => undefined)
+    throw error
+  }
+  return treeId
+}
+
 export const renameTree = (db: SupabaseClient, treeId: string, name: string) =>
   changeOne(db.from('trees').update({ name }).eq('id', treeId).select('id'))
 
@@ -256,6 +291,7 @@ export const deleteParentLink = (db: SupabaseClient, id: string) => changeOne(db
 /** What to tell someone when loading or saving fails. */
 export function treeMessage(error: unknown): string {
   if (error instanceof ConflictError) return 'Someone else changed this person while you were editing. Close this and open it again to see their changes.'
+  if (error instanceof TreeProblem) return error.message
   const { code, message = '' } = (error ?? {}) as { code?: string; message?: string }
   if (message.includes('own ancestor')) return 'That would make someone their own ancestor. Check who is the parent and who is the child.'
   if (code === '23505') return 'They are already linked that way.'

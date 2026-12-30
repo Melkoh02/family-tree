@@ -39,3 +39,9 @@ export async function setAccountStatus(db: SupabaseClient, userId: string, statu
   if (error) throw error
   if (data.length !== 1) throw new Error('The account was not changed')
 }
+
+/** Gives someone else a new password and signs them out everywhere. Only for admins. */
+export async function setPassword(db: SupabaseClient, userId: string, password: string): Promise<void> {
+  const { error } = await db.rpc('set_password', { account: userId, new_password: password })
+  if (error) throw error
+}

@@ -2,7 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { useSave } from '../ui/useSave.ts'
 import { treeLink } from '../ui/useRoute.ts'
-import { createTree, listTrees, type Role, treeMessage, type TreeSummary } from './store.ts'
+import { createTree, createTreeFrom, listTrees, type Role, treeMessage, type TreeSummary } from './store.ts'
+import { readTree } from './treeFile.ts'
 import './trees.css'
 
 const ROLE_NOTES: Record<Role, string> = { owner: '', editor: 'Shared with you, you can edit', viewer: 'Shared with you, view only' }
@@ -67,6 +68,21 @@ export function TreesPage({ db, userId, navigation }: { db: SupabaseClient; user
             </label>
             <div role="alert">{problem && <p className="error">{problem}</p>}</div>
             <button type="submit" className="button button-primary" aria-disabled={isSaving}>{isSaving ? 'One moment…' : 'Create tree'}</button>
+            <label className="file-field">
+              Or bring back a tree you downloaded from Kin
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={(event) => {
+                  const input = event.target
+                  const file = input.files?.[0]
+                  if (!file) return
+                  void save(async () => (location.hash = treeLink(await createTreeFrom(db, readTree(await file.text())))))
+                  // So that choosing the same file again counts as a change.
+                  input.value = ''
+                }}
+              />
+            </label>
           </form>
         )}
       </main>

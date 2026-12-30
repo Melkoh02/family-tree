@@ -4,9 +4,12 @@ import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { PersonDetails } from '../../src/family/types.ts'
 import {
-  addLinks, addPerson, ConflictError, createTree, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
+  addLinks, addPerson, ConflictError, createTree, createTreeFrom, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
   savePartnership, savePerson, treeMessage,
 } from '../../src/trees/store.ts'
+import { listMembers, removeMember, setMemberRole, shareTree } from '../../src/trees/sharing.ts'
+import { readTree, writeTree } from '../../src/trees/treeFile.ts'
+import { samples } from '../../src/family/samples/index.ts'
 import { databaseUrl } from './database.ts'
 
 const { SUPABASE_URL: url, SUPABASE_KEY: key } = process.env
@@ -14,8 +17,8 @@ const { SUPABASE_URL: url, SUPABASE_KEY: key } = process.env
 // Runs what the app runs, through the real API. Needs the whole local Supabase stack, which CI starts.
 describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
   const admin = new pg.Client(databaseUrl)
-  let owner: { db: SupabaseClient; id: string }
-  let viewer: { db: SupabaseClient; id: string }
+  let owner: { db: SupabaseClient; id: string; email: string }
+  let viewer: typeof owner
   let tree: string
 
   async function createUser() {
@@ -25,14 +28,14 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     await admin.query(`update accounts set status = 'approved' where email = $1`, [login.email])
     const { data, error } = await db.auth.signInWithPassword(login)
     if (error) throw error
-    return { db, id: data.user.id }
+    return { db, id: data.user.id, email: login.email }
   }
 
   beforeAll(async () => {
     await admin.connect()
     ;[owner, viewer] = [await createUser(), await createUser()]
     tree = await createTree(owner.db, 'The Halvorsens')
-    await admin.query(`insert into tree_members (tree_id, user_id, role) values ($1, $2, 'viewer')`, [tree, viewer.id])
+    await shareTree(owner.db, tree, viewer.email, 'viewer')
   }, 60_000)
   afterAll(() => admin.end())
 
@@ -55,12 +58,12 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     let { family } = await load()
     const saved = family.people.find(({ id }) => id === ruth)!
     expect(saved).toMatchObject(details)
-    await saveAvatar(owner.db, saved.id, { sex: 'female', hairStyle: 'bun', hairColour: 'white', skinTone: 'tone-2', clothes: 'purple', glasses: true, beard: false })
+    await saveAvatar(owner.db, saved.id, { sex: 'female', hairStyle: 'bun', hairColour: 'white', skinTone: 'tone-2', clothes: '#7a5c99', glasses: true, beard: 'goatee' })
     await savePartnership(owner.db, family.partnerships[0].id, { type: 'married', startYear: 1960, ending: 'divorced', endYear: 1980 })
     await saveParentKind(owner.db, family.parentLinks.find(({ parentId }) => parentId === emil)!.id!, 'adoptive')
 
     ;({ family } = await load())
-    expect(family.people.find(({ id }) => id === ruth)!.avatar?.hairStyle).toBe('bun')
+    expect(family.people.find(({ id }) => id === ruth)!.avatar).toMatchObject({ hairStyle: 'bun', clothes: '#7a5c99', beard: 'goatee' })
     expect(family.partnerships).toMatchObject([{ partnerIds: [ruth, emil], ending: 'divorced', endYear: 1980 }])
     expect(family.parentLinks.map(({ childId, parentId, kind }) => [childId, parentId, kind])).toEqual(
       expect.arrayContaining([[ingrid, ruth, 'birth'], [ingrid, emil, 'adoptive']]),
@@ -107,6 +110,48 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     expect(await listTrees(viewer.db, viewer.id)).toEqual([{ id: tree, name: 'The Halvorsens', role: 'viewer', peopleCount: count }])
     await expect(renameTree(viewer.db, tree, 'Mine')).rejects.toThrow()
     await expect(addPerson(viewer.db, tree, randomUUID(), { givenName: 'No', familyName: '' })).rejects.toMatchObject({ code: '42501' })
+  })
+
+  it('shares, changes and stops sharing', async () => {
+    const member = { userId: viewer.id, name: '', email: viewer.email }
+    expect(await listMembers(owner.db, tree)).toEqual([{ ...member, role: 'viewer' }])
+    await setMemberRole(owner.db, tree, viewer.id, 'editor')
+    expect((await load(viewer)).role).toBe('editor')
+    expect(await shareTree(owner.db, tree, ` ${viewer.email.toUpperCase()} `, 'viewer')).toBe(viewer.email)
+    expect((await load(viewer)).role).toBe('viewer')
+    expect(await listMembers(viewer.db, tree)).toEqual([])
+    expect(await shareTree(owner.db, tree, 'nobody@example.test', 'viewer').catch(treeMessage)).toContain('No approved account')
+    await expect(shareTree(viewer.db, tree, owner.email, 'editor')).rejects.toMatchObject({ code: '42501' })
+    await removeMember(viewer.db, tree, viewer.id)
+    expect(await loadTree(viewer.db, tree, viewer.id)).toBeUndefined()
+  })
+
+  it('brings back a downloaded tree, in the same order', async () => {
+    const strip = (text: string) => {
+      const file = JSON.parse(text) as { people: { id: string }[] }
+      // Ids are new, so compare them by position.
+      return { ...file, people: file.people.map((person, i) => ({ ...person, id: i })), savedAt: undefined, partnerships: undefined, parentLinks: undefined }
+    }
+    const links = ({ people, partnerships, parentLinks }: ReturnType<typeof readTree>) => {
+      const at = (id: string) => people.findIndex((person) => person.id === id)
+      return [partnerships.map((link) => [...link.partnerIds.map(at), link.startYear, link.ending]), parentLinks.map((link) => [at(link.childId), at(link.parentId), link.kind, link.startYear])]
+    }
+    for (const { family } of samples) {
+      const original = readTree(writeTree(family))
+      const id = await createTreeFrom(owner.db, original)
+      const copy = (await loadTree(owner.db, id, owner.id))!.family
+      expect(strip(writeTree(copy))).toEqual(strip(writeTree(original)))
+      expect(links(copy)).toEqual(links(original))
+      await deleteTree(owner.db, id)
+    }
+  })
+
+  it('leaves no half tree behind when a file has a loop', async () => {
+    const before = await listTrees(owner.db, owner.id)
+    const people = ['a', 'b'].map((id) => ({ id, givenName: id, familyName: '' }))
+    const parentLinks = [{ childId: 'a', parentId: 'b', kind: 'birth' as const }, { childId: 'b', parentId: 'a', kind: 'birth' as const }]
+    expect(await createTreeFrom(owner.db, { name: 'Loop', people, partnerships: [], parentLinks }).catch(treeMessage)).toContain('own ancestor')
+    expect(await listTrees(owner.db, owner.id)).toEqual(before)
   })
 
   it('loads more people than the API returns at once', async () => {

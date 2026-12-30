@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { type ReactNode, useState } from 'react'
 import { useSave } from '../ui/useSave.ts'
-import { type Account, type AccountStatus, setAccountStatus } from './accounts.ts'
+import { type Account, type AccountStatus, setAccountStatus, setPassword } from './accounts.ts'
+import { SetPasswordDialog } from './SetPasswordDialog.tsx'
 import '../trees/trees.css'
 import './account.css'
 
@@ -28,6 +29,8 @@ interface AccountsPageProps {
 export function AccountsPage({ db, userId, accounts, onChange, navigation }: AccountsPageProps) {
   const { save, problem } = useSave(() => 'That didn’t work. Check your connection and try again.')
   const [changed, setChanged] = useState<{ account: Account; status: AccountStatus; canUndo: boolean }>()
+  /** Who is getting a new password. */
+  const [forgetful, setForgetful] = useState<Account>()
 
   const change = (account: Account, status: AccountStatus, canUndo = true) =>
     save(async () => {
@@ -72,6 +75,9 @@ export function AccountsPage({ db, userId, accounts, onChange, navigation }: Acc
                     </div>
                     {account.userId !== userId && (
                       <div className="account-actions">
+                        {status === 'approved' && !account.isAdmin && (
+                          <button type="button" className="link-button" aria-label={`Set a new password for ${nameOf(account)}`} onClick={() => setForgetful(account)}>New password</button>
+                        )}
                         {status !== 'blocked' && action(account, 'blocked', status === 'pending' ? 'Decline' : 'Block')}
                         {status !== 'approved' && action(account, 'approved', 'Approve')}
                       </div>
@@ -83,6 +89,9 @@ export function AccountsPage({ db, userId, accounts, onChange, navigation }: Acc
           )
         })}
       </main>
+      {forgetful && (
+        <SetPasswordDialog name={nameOf(forgetful)} onSave={(password) => setPassword(db, forgetful.userId, password)} onClose={() => setForgetful(undefined)} />
+      )}
       <div className="tree-notice" role="status">
         {changed && (
           <p>

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import pg from 'pg'
 import { describe, expect, it } from 'vitest'
-import { listAccounts, setAccountStatus } from '../../src/account/accounts.ts'
+import { listAccounts, setAccountStatus, setPassword } from '../../src/account/accounts.ts'
 import { databaseUrl } from './database.ts'
 
 const { SUPABASE_URL: url, SUPABASE_KEY: key, MAIL_URL: mailUrl } = process.env
@@ -78,5 +78,14 @@ describe.runIf(url)('accounts', () => {
     expect((await visitor.auth.updateUser({ password: `${password}-new` })).error).toBeNull()
     expect((await openLink(link)).get('error_code')).toBe('otp_expired')
     expect((await user.auth.signInWithPassword({ email, password })).error?.code).toBe('invalid_credentials')
+
+    // Someone who can't get that email asks an admin instead.
+    await expect(setPassword(visitor, bossId, 'taken-over')).rejects.toMatchObject({ code: '42501' })
+    await setPassword(boss, userId, 'from-the-admin')
+    expect((await visitor.auth.refreshSession()).error).not.toBeNull()
+    expect((await user.auth.signInWithPassword({ email, password: `${password}-new` })).error?.code).toBe('invalid_credentials')
+    expect((await user.auth.signInWithPassword({ email, password: 'from-the-admin' })).error).toBeNull()
+    expect((await user.auth.updateUser({ password })).error).toBeNull()
+    expect((await visitor.auth.signInWithPassword({ email, password })).error).toBeNull()
   })
 })

@@ -137,10 +137,6 @@
   margin-left: -14px;
 }
 
-.account-page .check-result:empty {
-  display: none;
-}
-
 .account-page > .button-primary {
   margin-bottom: 14px;
 }
@@ -194,4 +190,18 @@
   align-items: center;
   gap: 18px;
   margin-left: auto;
+}
+
+.new-password {
+  padding: 12px;
+  background: var(--print);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.check-result:empty {
+  display: none;
 }
