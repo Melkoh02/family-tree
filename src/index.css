@@ -200,6 +200,14 @@ body {
   margin-left: auto;
 }
 
+.view-space {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container: workspace / inline-size;
+}
+
 .tree-and-person {
   display: flex;
   flex: 1;

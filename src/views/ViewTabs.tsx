@@ -9,7 +9,7 @@ const VIEWS = [
 export type View = (typeof VIEWS)[number]['id']
 
 /** Different ways to see the same family. */
-export function ViewTabs({ view, onChange }: { view: View; onChange: (view: View) => void }) {
+export function ViewTabs({ view, onChange }: { view: View | 'related'; onChange: (view: View) => void }) {
   return (
     <nav className="view-tabs" aria-label="Ways to see this family">
       {VIEWS.map(({ id, label }) => (
