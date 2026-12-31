@@ -71,6 +71,15 @@
   color: var(--ink);
 }
 
+.list-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  margin-top: 6px;
+  color: var(--ink-soft);
+}
+
 .view-empty {
   margin: 0;
   padding: 48px 0;

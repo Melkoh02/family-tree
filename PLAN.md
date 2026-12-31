@@ -20,6 +20,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 - Tree view: pan, zoom, search, and centring on any person
 - A customizable avatar for each person
 - Person profile with family grouped by partnership, and stories
+- Filling in dates and choosing avatars for one person after another, from the list
 - Dates page. Dates can be saved to a phone's or computer's own calendar, which can remind people without any emails from Kin. Email reminders need an email service and wait until there is one.
 - Invites with three roles: owner, can edit, can view
 - Optional public link that hides living people
