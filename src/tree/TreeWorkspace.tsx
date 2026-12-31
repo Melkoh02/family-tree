@@ -101,7 +101,7 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
         ) : (
           <div className="tree-and-person">
             <div className="view-space">
-              {view === 'tree' && <TreeView ref={treeRef} family={shown} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} />}
+              {view === 'tree' && <TreeView ref={treeRef} family={shown} title={centre ? `Close family of ${fullName(centre)}` : family.name} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} />}
               {view === 'list' && <ListView family={family} filter={listFilter} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} />}
               {view === 'dates' && (
                 <DatesView
