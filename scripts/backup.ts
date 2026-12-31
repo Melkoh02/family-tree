@@ -23,7 +23,7 @@ const { stdout } = await promisify(execFile)(
   ['--yes', 'supabase@3.8.0', 'db', 'query', '--remote', '--read-only', '--output-format', 'json', '--file', 'supabase/.temp/backup.sql'],
   { cwd: project, shell: true, maxBuffer: 1024 ** 3 },
 )
-const files = backupFiles((JSON.parse(stdout) as { rows: { backup: Rows }[] }).rows[0].backup, now)
+const { files, refused } = backupFiles((JSON.parse(stdout) as { rows: { backup: Rows }[] }).rows[0].backup, now)
 
 // It gets its real name last, so a folder with a plain date is always complete.
 const name = now.toISOString().slice(0, 16).replace('T', ' ').replace(':', '.')
@@ -32,3 +32,7 @@ await mkdir(unfinished)
 for (const [file, text] of files) await writeFile(path.join(unfinished, file), text)
 await rename(unfinished, path.join(folder, name))
 console.log(`Saved ${files.size - 1} trees to ${path.join(folder, name)}`)
+if (refused.length > 0) {
+  console.error(`The app can’t bring these back, but everything.json has their rows: ${refused.join(', ')}`)
+  process.exitCode = 1
+}
