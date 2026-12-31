@@ -9,6 +9,7 @@
     "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
     "test": "vitest run",
+    "backup": "node scripts/backup.ts",
     "test:db": "vitest run supabase/tests"
   },
   "dependencies": {
