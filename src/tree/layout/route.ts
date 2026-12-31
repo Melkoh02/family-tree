@@ -19,7 +19,7 @@ export interface TreeLabel {
   y: number
   text: string
   unionId: string
-  /** Between two partners, where there is less room than under the cards. */
+  /** Stands on the line between two partners, so `y` is its bottom. Anywhere else, `y` is its middle. */
   isBetweenPartners?: boolean
 }
 
@@ -151,7 +151,7 @@ function buildNets({ blockOf, hops, rows }: Blocks) {
 
     if (areNeighbours) {
       partnerLines.push({ row, x1: centre(a) + m.CARD_WIDTH / 2, x2: centre(b) - m.CARD_WIDTH / 2, union })
-      if (text) labels.push({ x: middle, row, text, unionId: union.id, beside: group[0].to === undefined })
+      if (text) labels.push({ x: middle, row, text, unionId: union.id, beside: true })
       if (group[0].to !== undefined) net.tops.push({ x: middle, startY: m.PARTNER_LINE_Y })
     } else {
       // The label goes under whichever partner has fewer other relationships.
@@ -266,7 +266,7 @@ export function routeLines(blocks: Blocks): Routes {
         if (net !== bar.net && x > bar.min + 0.5 && x < bar.max - 0.5 && y1 < bar.y && y2 > bar.y) crossings.push({ x, y: bar.y })
 
     for (const label of unionLabels.filter((entry) => entry.row === row)) {
-      const y = label.beside ? top + m.PARTNER_LINE_Y + 28 : top + m.CARD_HEIGHT + 18
+      const y = label.beside ? top + m.PARTNER_LINE_Y - 6 : top + m.CARD_HEIGHT + 18
       labels.push({ x: label.x, y, text: label.text, unionId: label.unionId, isBetweenPartners: label.beside })
     }
     top = row === netsByRow.length - 1 && nets.length === 0 ? top + m.CARD_HEIGHT : nextTop

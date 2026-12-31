@@ -90,6 +90,14 @@ describe('partners', () => {
     expect(position(layout, 'hector').y).toBe(position(layout, 'miriam').y)
   })
 
+  it('says how partners are together above the line that joins them, away from the line to their children', () => {
+    const couple = layoutTree(createFamily('Couple').person('Ada Bell').person('Max Orr').person('Ida Orr').couple('ada', 'max', { ending: 'separated' }).children(['ada', 'max'], ['ida']).family)
+    const [label] = couple.labels
+    const line = couple.segments.find(({ y1, y2 }) => y1 === y2)!
+    expect(label).toMatchObject({ text: 'Separated', isBetweenPartners: true, x: (line.x1 + line.x2) / 2 })
+    expect(label.y).toBeLessThan(line.y1)
+  })
+
   it('names every partnership', () => {
     expect(layout.labels.map(({ text }) => text)).toEqual(expect.arrayContaining(['Divorced 1978', 'Divorced 1989', 'Married 1995']))
   })
