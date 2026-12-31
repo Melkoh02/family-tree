@@ -1,7 +1,8 @@
-import { type Ref, useImperativeHandle, useMemo, useRef } from 'react'
+import { type Ref, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { Family } from '../family/types.ts'
 import { layoutTree } from './layout/index.ts'
 import { PersonCard } from './PersonCard.tsx'
+import { PrintedTree } from './PrintedTree.tsx'
 import { TreeLines } from './TreeLines.tsx'
 import { useTreeZoom } from './useTreeZoom.ts'
 import { ZoomControls } from './ZoomControls.tsx'
@@ -13,6 +14,8 @@ export interface TreeViewHandle {
 
 interface TreeViewProps {
   family: Family
+  /** Above the tree when it is printed. */
+  title: string
   /** Changes when a different tree or part of it is opened, which resets the view. */
   viewKey: string
   selectedId?: string
@@ -22,8 +25,10 @@ interface TreeViewProps {
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
-export function TreeView({ family, viewKey, selectedId, onSelect, ref }: TreeViewProps) {
+export function TreeView({ family, title, viewKey, selectedId, onSelect, ref }: TreeViewProps) {
   const layout = useMemo(() => layoutTree(family), [family])
+  const [isPrinting, setIsPrinting] = useState(false)
+  const stopPrinting = useCallback(() => setIsPrinting(false), [])
   const viewportRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const { percent, zoomBy, showAll, showPerson } = useTreeZoom(viewportRef, contentRef, layout, viewKey, selectedId)
@@ -48,8 +53,10 @@ export function TreeView({ family, viewKey, selectedId, onSelect, ref }: TreeVie
         <p>
           {plural(layout.people.length, 'person', 'people')}, {plural(layout.generationCount, 'generation', 'generations')}
         </p>
+        <button type="button" className="link-button tree-print" onClick={() => setIsPrinting(true)}>Print</button>
         <ZoomControls percent={percent} zoomBy={zoomBy} showAll={showAll} />
       </footer>
+      {isPrinting && <PrintedTree title={title} layout={layout} onDone={stopPrinting} />}
     </section>
   )
 }
