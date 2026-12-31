@@ -2,6 +2,23 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-31
+
+### Added
+
+- Tabs above the tree, with new ways to see the same family:
+  - **List**: everyone by generation, family name or birthday month, with filters for living people and missing dates
+  - **Dates**: birthdays, anniversaries and days of remembrance in the next year, and a file that adds them to a phone's or computer's calendar
+  - **Timeline**: lives side by side, with a slider that shows everyone's age in any year. On phones, a list of events
+  - **Fan**: three generations of someone's ancestors, with places to add missing parents. On phones, a list
+  - **Web**: people joined by lines, which can be moved around
+- “How are they related?” names and explains the relationship between any two people, and shows who is in between
+- The tree can be printed on one page or saved as a PDF
+
+### Changed
+
+- Close family has its own line above the tree, where “Show everyone” is
+
 ## [0.4.0] - 2026-12-30
 
 ### Added
@@ -76,6 +93,7 @@ First release.
 - Trees can't be shared with other people yet
 - Only members of the project's Supabase organization can confirm an account until an email service is set up
 
+[0.5.0]: https://github.com/Melkoh02/kin/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Melkoh02/kin/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Melkoh02/kin/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Melkoh02/kin/releases/tag/v0.2.0
