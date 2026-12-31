@@ -4,6 +4,12 @@ import type { Family, Person } from '../family/types.ts'
 import type { FamilyLink } from '../person/LinkDialog.tsx'
 import { PersonPanel } from '../person/PersonPanel.tsx'
 import { PersonSearch } from '../PersonSearch.tsx'
+import { FanView } from '../views/FanView.tsx'
+import { ListView } from '../views/ListView.tsx'
+import { TimelineView } from '../views/TimelineView.tsx'
+import { type View, ViewTabs } from '../views/ViewTabs.tsx'
+import { WebView } from '../views/WebView.tsx'
+import '../views/views.css'
 import { TreeView, type TreeViewHandle } from './TreeView.tsx'
 
 interface TreeWorkspaceProps {
@@ -18,20 +24,30 @@ interface TreeWorkspaceProps {
   treeActions?: ReactNode
   personActions: (person: Person) => ReactNode
   onChangeLink?: (link: FamilyLink) => void
+  /** These two are left out when the family can't be changed. */
+  onEdit?: (id: string) => void
+  onAddParent?: (childId: string) => void
   /** Shown in place of a tree nobody is in yet. */
   empty?: ReactNode
 }
 
-/** A tree with its search, the chosen person's details, and the close family view. */
-export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, empty }: TreeWorkspaceProps) {
+/** A family with its search, the ways to see it, and the chosen person's details. */
+export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, empty }: TreeWorkspaceProps) {
+  const [view, setView] = useState<View>('tree')
+  /** Who the fan and a large web are about. */
+  const [focusId, setFocusId] = useState<string>()
   const [closeTo, setCloseTo] = useState<string>()
   const treeRef = useRef<TreeViewHandle>(null)
   const selected = family.people.find(({ id }) => id === selectedId)
   const centre = family.people.find(({ id }) => id === closeTo)
   const shown = useMemo(() => (centre ? closeFamily(family, centre.id) : family), [family, centre])
 
+  const isEmpty = empty !== undefined && family.people.length === 0
+  const toggle = (id: string) => onSelect(id === selectedId ? undefined : id)
+
   const showPerson = (id: string) => {
     onSelect(id)
+    if (view === 'web') setFocusId(id)
     if (shown.people.some((person) => person.id === id)) treeRef.current?.showPerson(id)
     else setCloseTo(undefined)
   }
@@ -42,29 +58,31 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
       <header className="app-header">
         <h1>{family.name}</h1>
         {controls}
-        <PersonSearch people={family.people} onPick={showPerson} />
+        <PersonSearch people={family.people} onPick={(id) => {
+          setFocusId(id)
+          showPerson(id)
+        }} />
       </header>
       <main className="app-main">
         <div className="focus-bar">
-          {centre ? (
-            <p>Close family of <strong>{fullName(centre)}</strong></p>
-          ) : (
-            <p>{empty && family.people.length === 0 ? 'Nobody here yet' : 'Choose someone to see their family'}</p>
-          )}
-          {centre && <button type="button" className="link-button" onClick={() => setCloseTo(undefined)}>Show everyone</button>}
+          {isEmpty ? <p>Nobody here yet</p> : <ViewTabs view={view} onChange={setView} />}
           {treeActions && <div className="tree-actions">{treeActions}</div>}
         </div>
-        {empty && family.people.length === 0 ? (
+        {view === 'tree' && centre && (
+          <div className="focus-bar">
+            <p>Close family of <strong>{fullName(centre)}</strong></p>
+            <button type="button" className="link-button" onClick={() => setCloseTo(undefined)}>Show everyone</button>
+          </div>
+        )}
+        {isEmpty ? (
           empty
         ) : (
           <div className="tree-and-person">
-            <TreeView
-              ref={treeRef}
-              family={shown}
-              viewKey={centre?.id ?? ''}
-              selectedId={selected?.id}
-              onSelect={(id) => onSelect(id === selectedId ? undefined : id)}
-            />
+            {view === 'tree' && <TreeView ref={treeRef} family={shown} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} />}
+            {view === 'list' && <ListView family={family} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} />}
+            {view === 'timeline' && <TimelineView family={family} selectedId={selected?.id} onSelect={toggle} />}
+            {view === 'fan' && <FanView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} onAddParent={onAddParent} />}
+            {view === 'web' && <WebView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} />}
             {selected && (
               <PersonPanel
                 key={selected.id}
@@ -76,8 +94,17 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
                 actions={
                   <>
                     {personActions(selected)}
-                    {selected.id !== centre?.id && (
-                      <button type="button" className="link-button" onClick={() => setCloseTo(selected.id)}>Show only close family</button>
+                    {(view !== 'tree' || selected.id !== centre?.id) && (
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => {
+                          setCloseTo(selected.id)
+                          setView('tree')
+                        }}
+                      >
+                        Show only close family
+                      </button>
                     )}
                   </>
                 }

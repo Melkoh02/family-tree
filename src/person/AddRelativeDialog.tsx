@@ -13,13 +13,15 @@ type Relation = 'parent' | 'partner' | 'child' | 'sibling'
 interface AddRelativeDialogProps {
   family: Family
   person: Person
+  /** What to start with. */
+  relation?: Relation
   /** `details` is missing when linking someone who is already in the tree. */
   onAdd: (id: string, details: PersonDetails | undefined, links: NewLinks) => Promise<unknown>
   onClose: () => void
 }
 
-export function AddRelativeDialog({ family, person, onAdd, onClose }: AddRelativeDialogProps) {
-  const [relation, setRelation] = useState<Relation>('child')
+export function AddRelativeDialog({ family, person, relation: firstRelation = 'child', onAdd, onClose }: AddRelativeDialogProps) {
+  const [relation, setRelation] = useState<Relation>(firstRelation)
   const [isInTree, setIsInTree] = useState(false)
   const { parents, groups } = relativesOf(family, person.id)
   const familyParents = parents.filter(({ link }) => link.kind === 'birth' || link.kind === 'adoptive')

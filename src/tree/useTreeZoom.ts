@@ -5,6 +5,9 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import type { TreeLayout } from './layout/index.ts'
 import { CARD_HEIGHT, CARD_WIDTH } from './layout/metrics.ts'
 
+/** What can be panned and zoomed: a tree, or anything else with people in places. */
+type Area = Pick<TreeLayout, 'width' | 'height'> & { people: Pick<TreeLayout['people'][number], 'person' | 'x' | 'y'>[] }
+
 const MAX_SCALE = 2
 /** Below this, names on the cards are too small to read. */
 const READABLE_SCALE = 0.3
@@ -20,7 +23,7 @@ const detailAt = (scale: number) => (scale >= 0.65 ? 'full' : scale >= READABLE_
 const duration = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350)
 
 /** Pans and zooms the tree by moving its element directly, so React does not render on every frame. */
-export function useTreeZoom(viewportRef: RefObject<HTMLDivElement | null>, contentRef: RefObject<HTMLDivElement | null>, layout: TreeLayout, viewKey: string, focusId?: string) {
+export function useTreeZoom(viewportRef: RefObject<HTMLDivElement | null>, contentRef: RefObject<HTMLDivElement | null>, layout: Area, viewKey: string, focusId?: string) {
   const behaviour = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null)
   const transform = useRef<ZoomTransform>(zoomIdentity)
   const [percent, setPercent] = useState(100)
@@ -54,6 +57,8 @@ export function useTreeZoom(viewportRef: RefObject<HTMLDivElement | null>, conte
     const content = contentRef.current!
     const viewport = select(viewportRef.current!)
     behaviour.current = zoom<HTMLDivElement, unknown>()
+      // Dragging someone who can be moved does not move everything else.
+      .filter((event: MouseEvent) => (!event.ctrlKey || event.type === 'wheel') && !event.button && (event.type === 'wheel' || !(event.target as Element).closest('[data-draggable]')))
       .on('zoom', ({ transform: next }: { transform: ZoomTransform }) => {
         transform.current = next
         content.style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.k})`
