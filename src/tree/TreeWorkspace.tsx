@@ -19,6 +19,8 @@ import { TreeView, type TreeViewHandle } from './TreeView.tsx'
 
 interface TreeWorkspaceProps {
   family: Family
+  /** The person using the app, if they are in it. The views start with them. */
+  selfId?: string
   selectedId?: string
   onSelect: (id: string | undefined) => void
   /** Links and account buttons above the title. */
@@ -40,7 +42,7 @@ interface TreeWorkspaceProps {
 }
 
 /** A family with its search, the ways to see it, and the chosen person's details. */
-export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, onFill, onStory, empty }: TreeWorkspaceProps) {
+export function TreeWorkspace({ family, selfId, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, onFill, onStory, empty }: TreeWorkspaceProps) {
   const [view, setView] = useState<View | 'related'>('tree')
   const [listFilter, setListFilter] = useState<Filter>()
   const [relatedFrom, setRelatedFrom] = useState<string>()
@@ -63,8 +65,8 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
   const isNear = view === 'tree' && isPhone && !isWhole && !isEmpty
   const near = useMemo(() => {
     if (family.people.length === 0) return undefined
-    return family.people.find(({ id }) => id === focusId) ?? mostLinked(family).person
-  }, [family, focusId])
+    return family.people.find(({ id }) => id === (focusId ?? selfId)) ?? mostLinked(family).person
+  }, [family, focusId, selfId])
   const previousId = trail.findLast((id) => id !== near?.id && family.people.some((person) => person.id === id))
 
   const moveTo = (id: string) => {
@@ -117,6 +119,18 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
           )}
           {(family.people.length > 1 || treeActions) && (
             <div className="tree-actions">
+              {family.people.some(({ id }) => id === selfId) && (
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => {
+                    showPerson(selfId!)
+                    setFocusId(selfId)
+                  }}
+                >
+                  Go to me
+                </button>
+              )}
               {family.people.length > 1 && <button type="button" className="link-button" aria-pressed={view === 'related'} onClick={() => showRelated(selected?.id)}>How are they related?</button>}
               {treeActions}
             </div>
@@ -146,7 +160,7 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
                   onShowWhole={() => setIsWhole(true)}
                 />
               )}
-              {view === 'tree' && !isNear && <TreeView ref={treeRef} family={shown} title={centre ? `Close family of ${fullName(centre)}` : family.name} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} onShowNear={isPhone ? () => setIsWhole(false) : undefined} />}
+              {view === 'tree' && !isNear && <TreeView ref={treeRef} family={shown} title={centre ? `Close family of ${fullName(centre)}` : family.name} viewKey={centre?.id ?? ''} selfId={selfId} selectedId={selected?.id} onSelect={toggle} onShowNear={isPhone ? () => setIsWhole(false) : undefined} />}
               {view === 'list' && <ListView family={family} filter={listFilter} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} onFill={onFill} />}
               {view === 'dates' && (
                 <DatesView
@@ -159,15 +173,16 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
                 />
               )}
               {view === 'timeline' && <TimelineView family={family} selectedId={selected?.id} onSelect={toggle} />}
-              {view === 'fan' && <FanView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} onAddParent={onAddParent} />}
-              {view === 'web' && <WebView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} />}
-              {view === 'related' && <RelatedView key={relatedFrom} family={family} firstId={relatedFrom} selectedId={selected?.id} onSelect={toggle} />}
+              {view === 'fan' && <FanView family={family} centreId={focusId ?? selfId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} onAddParent={onAddParent} />}
+              {view === 'web' && <WebView family={family} centreId={focusId ?? selfId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} />}
+              {view === 'related' && <RelatedView key={relatedFrom} family={family} firstId={relatedFrom} secondId={relatedFrom === selfId ? undefined : selfId} selectedId={selected?.id} onSelect={toggle} />}
             </div>
             {selected && (
               <PersonPanel
                 key={selected.id}
                 family={family}
                 person={selected}
+                selfId={selfId}
                 onSelect={showPerson}
                 onChangeLink={onChangeLink}
                 onStory={onStory}

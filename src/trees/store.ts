@@ -16,6 +16,8 @@ export interface Tree {
   id: string
   role: Role
   family: Family
+  /** Who the person using the app is in it, if they said so. */
+  selfId?: string
   /** People who can still be brought back. */
   removed: Person[]
 }
@@ -224,12 +226,13 @@ export function toFamily(name: string, { people, partnerships, parentLinks, stor
 
 /** A tree and everyone in it, or undefined if it does not exist or is not shared with this user. */
 export async function loadTree(db: SupabaseClient, treeId: string, userId: string): Promise<Tree | undefined> {
-  const [tree, people, partnerships, parentLinks, stories] = await Promise.all([
+  const [tree, people, partnerships, parentLinks, stories, selves] = await Promise.all([
     unwrap(db.from('trees').select(TREE_COLUMNS).eq('id', treeId).maybeSingle()),
     loadRows<PersonRow>(db, 'people', treeId),
     loadRows<PartnershipRow>(db, 'partnerships', treeId),
     loadRows<ParentLinkRow>(db, 'parent_links', treeId),
     loadRows<StoryRow>(db, 'stories', treeId),
+    unwrap(db.from('tree_selves').select('person_id').eq('tree_id', treeId)),
   ])
   if (!tree) return undefined
   const row = tree as unknown as TreeRow
@@ -237,10 +240,14 @@ export async function loadTree(db: SupabaseClient, treeId: string, userId: strin
   return {
     id: row.id,
     role: roleIn(row, userId),
+    selfId: selves?.[0]?.person_id,
     family: toFamily(row.name, { people, partnerships, parentLinks, stories }),
     removed: people.filter(({ removed_at: removedAt }) => removedAt).map(toPerson),
   }
 }
+
+/** Remembers who the person using the app is in a tree, or that they aren't in it. */
+export const saveSelf = (db: SupabaseClient, treeId: string, personId: string | undefined) => unwrap(db.rpc('set_self', { tree: treeId, person: personId ?? null }))
 
 export async function createTree(db: SupabaseClient, name: string): Promise<string> {
   return (await unwrap(db.from('trees').insert({ name }).select('id').single()))!.id

@@ -50,7 +50,8 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 |---|---|
 | `accounts` | Name, email, whether an admin approved it, who is an admin |
 | `trees` | Name, owner; later the public link and its token |
-| `tree_members` | User, tree, role (editor or viewer); later which person in the tree they are |
+| `tree_members` | User, tree, role (editor or viewer) |
+| `tree_selves` | Which person in a tree each account is. Only they see it |
 | `invites` | Tree, role, expiry. The id is the secret part of the link |
 | `people` | Names, birth and death dates and places, living status, avatar |
 | `partnerships` | Two people, type (married, partners), start, end, how it ended |

@@ -11,6 +11,7 @@ interface RelatedViewProps {
   family: Family
   /** Who to start with. */
   firstId?: string
+  secondId?: string
   selectedId?: string
   onSelect: (id: string) => void
 }
@@ -19,8 +20,8 @@ const COLUMN = 116
 const ROW = 158
 const PORTRAIT = 72
 
-export function RelatedView({ family, firstId, selectedId, onSelect }: RelatedViewProps) {
-  const [ids, setIds] = useState([firstId ?? '', ''])
+export function RelatedView({ family, firstId, secondId, selectedId, onSelect }: RelatedViewProps) {
+  const [ids, setIds] = useState([firstId ?? '', secondId ?? ''])
   const [first, second] = ids.map((id) => family.people.find((person) => person.id === id))
   const finder = useMemo(() => createRelationshipFinder(family), [family])
 

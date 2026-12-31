@@ -19,6 +19,8 @@ interface TreeViewProps {
   /** Changes when a different tree or part of it is opened, which resets the view. */
   viewKey: string
   selectedId?: string
+  /** The person using the app, whose card says so. */
+  selfId?: string
   onSelect: (id: string) => void
   /** On phones, goes back to seeing one person at a time. */
   onShowNear?: () => void
@@ -27,7 +29,7 @@ interface TreeViewProps {
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
-export function TreeView({ family, title, viewKey, selectedId, onSelect, onShowNear, ref }: TreeViewProps) {
+export function TreeView({ family, title, viewKey, selectedId, selfId, onSelect, onShowNear, ref }: TreeViewProps) {
   const layout = useMemo(() => layoutTree(family), [family])
   const [isPrinting, setIsPrinting] = useState(false)
   const stopPrinting = useCallback(() => setIsPrinting(false), [])
@@ -47,7 +49,7 @@ export function TreeView({ family, title, viewKey, selectedId, onSelect, onShowN
             </span>
           ))}
           {layout.people.map((placed) => (
-            <PersonCard key={placed.person.id} placed={placed} isSelected={placed.person.id === selectedId} onSelect={onSelect} />
+            <PersonCard key={placed.person.id} placed={placed} isSelected={placed.person.id === selectedId} isYou={placed.person.id === selfId} onSelect={onSelect} />
           ))}
         </div>
       </div>
