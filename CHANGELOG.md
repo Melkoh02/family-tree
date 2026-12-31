@@ -2,6 +2,26 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-31
+
+### Added
+
+- Compare trees: find out who is in both your tree and someone else’s, without either of you seeing the other’s. Kin says how sure it is and why, and each of you confirms or refuses whenever you like. Once you both confirm someone, you can share your tree, or only a part of it
+- Choose what a viewer sees: all details or only names and relationships, or set dates, places, stories and living people one by one. You can also share only some people, such as everyone between two of them
+- Say which person in a tree is you. The tree opens on you, and everyone shows how they are related to you. Only you see this
+
+### Changed
+
+- Viewers and editors no longer see who else a tree is shared with. Only its owner does
+
+### Fixed
+
+- The weekly backup works when it runs by itself
+
+### Deployment
+
+- Needs the database migrations `20270101000000_tree_selves.sql`, `20270101120000_share_limits.sql` and `20270102000000_comparisons.sql`, applied before the app is deployed
+
 ## [0.7.0] - 2026-12-31
 
 ### Added
@@ -123,6 +143,7 @@ First release.
 - Trees can't be shared with other people yet
 - Only members of the project's Supabase organization can confirm an account until an email service is set up
 
+[0.8.0]: https://github.com/Melkoh02/kin/releases/tag/v0.8.0
 [0.7.0]: https://github.com/Melkoh02/kin/releases/tag/v0.7.0
 [0.6.1]: https://github.com/Melkoh02/kin/releases/tag/v0.6.1
 [0.6.0]: https://github.com/Melkoh02/kin/releases/tag/v0.6.0
