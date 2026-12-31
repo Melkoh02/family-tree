@@ -20,6 +20,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 - Tree view: pan, zoom, search, and centring on any person
 - A customizable avatar for each person
 - Person profile with family grouped by partnership, and stories
+- Filling in dates and choosing avatars for one person after another, from the list
 - Dates page. Dates can be saved to a phone's or computer's own calendar, which can remind people without any emails from Kin. Email reminders need an email service and wait until there is one.
 - Invites with three roles: owner, can edit, can view
 - Optional public link that hides living people
@@ -50,7 +51,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 | `accounts` | Name, email, whether an admin approved it, who is an admin |
 | `trees` | Name, owner; later the public link and its token |
 | `tree_members` | User, tree, role (editor or viewer); later which person in the tree they are |
-| `invites` | Email, role, hashed token, expiry |
+| `invites` | Tree, role, expiry. The id is the secret part of the link |
 | `people` | Names, birth and death dates and places, living status, avatar |
 | `partnerships` | Two people, type (married, partners), start, end, how it ended |
 | `parent_links` | Child, parent, kind (birth, adoptive, step, foster), start date |
@@ -59,7 +60,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 
 An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes, glasses and beard style. Every colour is a ready one or any other. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
 
-Owners share a tree with approved accounts by email address, to view or to edit. `invites` is for people without an account, which is not built yet.
+Owners share a tree with approved accounts by email address, to view or to edit. Or they send a link, which anyone who has it can use for 14 days to join the tree. Someone new signs up from the link and joins, but still waits for an admin before seeing anything. The owner can cancel a link; people who already joined stay until they are removed.
 
 New accounts wait until an admin approves them, and see nothing before that. Email addresses are not checked, so the admin has to know who is asking. Reset emails only reach the project's own team, so an admin sets a new password for anyone else who forgot theirs.
 

@@ -1,7 +1,7 @@
 {
   "name": "kin",
   "private": true,
-  "version": "0.6.1",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
     "test": "vitest run",
+    "backup": "node scripts/backup.ts",
     "test:db": "vitest run supabase/tests"
   },
   "dependencies": {

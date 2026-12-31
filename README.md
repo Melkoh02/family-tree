@@ -34,7 +34,13 @@ update public.accounts set status = 'approved', is_admin = true where email = 'y
 
 When adding a table, turn on row level security, add the "Only approved accounts" policy, grant only what the app needs, and add the table to `supabase/tests/access.test.ts`, which fails until you do.
 
-A downloaded tree is a JSON file, written and checked by `src/trees/treeFile.ts`. When people, links or stories get a new field, add it there too, or it is lost from downloads. Supabase's free plan has no backups, so these files are the only copies.
+A downloaded tree is a JSON file, written and checked by `src/trees/treeFile.ts`. When people, links or stories get a new field, add it there too, or it is lost from downloads.
+
+## Backups
+
+Supabase's free plan has no backups. `yarn backup <folder>` saves everything in the linked project to a new folder inside the one you name, without changing anything. It needs the Supabase CLI to be signed in and linked (`npx supabase login`, `npx supabase link`), and Node 24.
+
+Each tree becomes a file that anyone can bring back on the "Your trees" page. `everything.json` has all rows as they are in the database, with removed people, accounts and who trees are shared with, but no passwords and no invite links. Backups hold private family data, so keep them out of this repository. The script refuses a folder inside it.
 
 ## Ways to see a family
 

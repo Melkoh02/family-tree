@@ -199,6 +199,29 @@ export async function listTrees(db: SupabaseClient, userId: string): Promise<Tre
   }))
 }
 
+/** Everything saved about one tree. */
+export interface TreeRows {
+  people: PersonRow[]
+  partnerships: PartnershipRow[]
+  parentLinks: ParentLinkRow[]
+  stories: StoryRow[]
+}
+
+/** The family in the saved rows, without anyone who was removed. */
+export function toFamily(name: string, { people, partnerships, parentLinks, stories }: TreeRows): Family {
+  // Links to removed people stay, so that bringing someone back also brings back their place in the tree.
+  const present = new Set(people.filter((person) => !person.removed_at).map(({ id }) => id))
+  return {
+    name,
+    people: people.filter(({ id }) => present.has(id)).map(toPerson),
+    partnerships: partnerships.filter((link) => present.has(link.person_a_id) && present.has(link.person_b_id)).map(toPartnership),
+    parentLinks: parentLinks
+      .filter((link) => present.has(link.child_id) && present.has(link.parent_id))
+      .map((link) => ({ id: link.id, childId: link.child_id, parentId: link.parent_id, kind: link.kind, startYear: link.start_year ?? undefined })),
+    stories: stories.filter(({ person_ids: ids }) => ids.some((id) => present.has(id))).map(toStory),
+  }
+}
+
 /** A tree and everyone in it, or undefined if it does not exist or is not shared with this user. */
 export async function loadTree(db: SupabaseClient, treeId: string, userId: string): Promise<Tree | undefined> {
   const [tree, people, partnerships, parentLinks, stories] = await Promise.all([
@@ -211,20 +234,10 @@ export async function loadTree(db: SupabaseClient, treeId: string, userId: strin
   if (!tree) return undefined
   const row = tree as unknown as TreeRow
 
-  // Links to removed people stay, so that bringing someone back also brings back their place in the tree.
-  const present = new Set(people.filter((person) => !person.removed_at).map(({ id }) => id))
   return {
     id: row.id,
     role: roleIn(row, userId),
-    family: {
-      name: row.name,
-      people: people.filter(({ id }) => present.has(id)).map(toPerson),
-      partnerships: partnerships.filter((link) => present.has(link.person_a_id) && present.has(link.person_b_id)).map(toPartnership),
-      parentLinks: parentLinks
-        .filter((link) => present.has(link.child_id) && present.has(link.parent_id))
-        .map((link) => ({ id: link.id, childId: link.child_id, parentId: link.parent_id, kind: link.kind, startYear: link.start_year ?? undefined })),
-      stories: stories.filter(({ person_ids: ids }) => ids.some((id) => present.has(id))).map(toStory),
-    },
+    family: toFamily(row.name, { people, partnerships, parentLinks, stories }),
     removed: people.filter(({ removed_at: removedAt }) => removedAt).map(toPerson),
   }
 }

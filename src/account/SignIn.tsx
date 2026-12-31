@@ -19,10 +19,12 @@ const TEXT = {
 interface SignInProps {
   auth: SupabaseClient['auth']
   onSeeSamples: () => void
+  /** They opened a link to join a tree, so they probably have no account yet. */
+  isInvited: boolean
 }
 
-export function SignIn({ auth, onSeeSamples }: SignInProps) {
-  const [mode, setMode] = useState<Mode>('signIn')
+export function SignIn({ auth, onSeeSamples, isInvited }: SignInProps) {
+  const [mode, setMode] = useState<Mode>(isInvited ? 'signUp' : 'signIn')
   /** The address an email was just sent to. */
   const [sentTo, setSentTo] = useState<string>()
   const [notice, setNotice] = useState(openedFromBadLink ? 'That link has already been used or ran out. Sign in, or ask for a new one.' : undefined)
@@ -44,6 +46,7 @@ export function SignIn({ auth, onSeeSamples }: SignInProps) {
 
   return (
     <AccountPage title={TEXT[mode].title}>
+      {isInvited && mode !== 'reset' && <p>You’re invited to a family tree. {mode === 'signUp' ? 'Create an account to join it, or go back to sign in if you have one.' : 'Sign in to join it.'}</p>}
       {notice && <p className="notice" role="status">{notice}</p>}
       <SignInForm key={mode} mode={mode} auth={auth} onSent={mode === 'reset' ? setSentTo : undefined} onForgot={() => open('reset')} />
       <div className="account-links">

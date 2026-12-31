@@ -32,6 +32,10 @@
   line-height: 1.1;
 }
 
+.avatar-preview .step-note {
+  margin-top: 8px;
+}
+
 .avatar-options {
   grid-area: options;
   display: flex;

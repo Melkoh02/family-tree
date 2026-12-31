@@ -3,6 +3,7 @@ import { fullName } from '../family/people.ts'
 import type { Person } from '../family/types.ts'
 import { treeMessage } from '../trees/store.ts'
 import { Dialog } from '../ui/Dialog.tsx'
+import { type Step, stepLabel } from '../ui/step.ts'
 import { useSave } from '../ui/useSave.ts'
 import {
   ageFromYears, AGES, type Avatar, BEARD_STYLES, beardOf, canHaveBeard, CLOTHES_COLOURS, colourOf, type CustomColour, DEFAULT_AVATAR, HAIR_COLOURS, HAIR_STYLES,
@@ -80,9 +81,11 @@ interface AvatarEditorProps {
   person: Person
   onSave: (avatar: Avatar | undefined) => Promise<unknown>
   onClose: () => void
+  /** When going through several people. */
+  step?: Step
 }
 
-export function AvatarEditor({ person, onSave, onClose }: AvatarEditorProps) {
+export function AvatarEditor({ person, onSave, onClose, step }: AvatarEditorProps) {
   const [avatar, setAvatar] = useState(person.avatar ?? DEFAULT_AVATAR)
   const { save, isSaving, problem } = useSave(treeMessage)
   const titleId = useId()
@@ -102,7 +105,10 @@ export function AvatarEditor({ person, onSave, onClose }: AvatarEditorProps) {
           <div className="avatar-print">
             <PersonPortrait person={{ ...person, avatar }} />
           </div>
-          <h2 id={titleId}>{fullName(person)}</h2>
+          <div>
+            <h2 id={titleId}>{fullName(person)}</h2>
+            {step && <p className="step-note"><strong>{step.progress}</strong> {step.about}</p>}
+          </div>
         </div>
         <div className="avatar-options">
           <Choices legend="Male or female" options={SEXES} value={avatar.sex} onChange={(sex) => change({ sex })} />
@@ -140,11 +146,12 @@ export function AvatarEditor({ person, onSave, onClose }: AvatarEditorProps) {
         </div>
         <footer className="dialog-footer">
           <div role="alert">{problem && <p className="error">{problem}</p>}</div>
-          {person.avatar && (
+          {step && <button type="button" className="link-button" onClick={step.onSkip}>Skip</button>}
+          {!step && person.avatar && (
             <button type="button" className="link-button" onClick={() => void save(() => onSave(undefined))}>Use initials instead</button>
           )}
-          <button type="button" className="button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="button button-primary" aria-disabled={isSaving}>{isSaving ? 'Saving…' : 'Save avatar'}</button>
+          <button type="button" className="button" onClick={onClose}>{step ? 'Stop' : 'Cancel'}</button>
+          <button type="submit" className="button button-primary" aria-disabled={isSaving}>{isSaving ? 'Saving…' : step ? stepLabel(step) : 'Save avatar'}</button>
         </footer>
       </form>
     </Dialog>

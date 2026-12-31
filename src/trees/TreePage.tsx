@@ -7,8 +7,11 @@ import { AddRelativeDialog } from '../person/AddRelativeDialog.tsx'
 import { type FamilyLink, LinkDialog } from '../person/LinkDialog.tsx'
 import { PersonDialog } from '../person/PersonDialog.tsx'
 import { StoryDialog } from '../person/StoryDialog.tsx'
+import type { Step } from '../ui/step.ts'
 import { FormDialog } from '../ui/FormDialog.tsx'
 import { TreeWorkspace } from '../tree/TreeWorkspace.tsx'
+import { describeFamily } from '../family/words.ts'
+import type { Fill } from '../views/ListView.tsx'
 import { RemovedPeopleDialog } from './RemovedPeopleDialog.tsx'
 import { removeMember } from './sharing.ts'
 import { ShareDialog } from './ShareDialog.tsx'
@@ -36,6 +39,8 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
   const { tree, state, problem, reload } = useTree(db, treeId, userId)
   const [selectedId, setSelectedId] = useState<string>()
   const [open, setOpen] = useState<Open>()
+  /** Going through several people, one dialog after another. */
+  const [series, setSeries] = useState<{ what: Fill; ids: string[]; at: number }>()
   /** What just happened, with a way to undo it if there is one. */
   const [notice, setNotice] = useState<{ text: string; undo?: () => Promise<unknown> }>()
 
@@ -80,6 +85,30 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
     close()
   }
 
+  // Someone else can remove people meanwhile, so look for the next one who is still there.
+  const inSeries = series?.ids.slice(series.at).map((id) => family.people.find((person) => person.id === id)).find((person) => person !== undefined)
+  const goOn = () => {
+    const at = series!.ids.indexOf(inSeries!.id) + 1
+    const next = series!.ids.slice(at).find((id) => family.people.some((person) => person.id === id))
+    if (next) setSelectedId(next)
+    setSeries(next ? { ...series!, at } : undefined)
+  }
+  /** Moves on as soon as it is saved. The tree catches up behind the next dialog. */
+  const saveInSeries = async (action: () => Promise<unknown>) => {
+    try {
+      await action()
+    } finally {
+      void reload()
+    }
+    goOn()
+  }
+  const step: Step | undefined = series && inSeries && {
+    progress: `${series.ids.indexOf(inSeries.id) + 1} of ${series.ids.length}`,
+    about: describeFamily(family, inSeries),
+    isLast: series.ids.at(-1) === inSeries.id,
+    onSkip: goOn,
+  }
+
   const undo = async () => {
     const action = notice!.undo!
     setNotice(undefined)
@@ -101,6 +130,12 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
         onChangeLink={canEdit ? setOpen : undefined}
         onEdit={canEdit ? openFor('edit') : undefined}
         onAddParent={canEdit ? openFor('parent') : undefined}
+        onFill={canEdit ? (what, ids) => {
+          const at = Math.max(0, ids.indexOf(selectedId ?? ''))
+          setNotice(undefined)
+          setSelectedId(ids[at])
+          setSeries({ what, ids, at })
+        } : undefined}
         onStory={canEdit ? (story) => setOpen({ story }) : undefined}
         treeActions={
           <>
@@ -162,6 +197,25 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
               setSelectedId(id)
             })
           }}
+        />
+      )}
+      {inSeries && series?.what === 'details' && (
+        <PersonDialog
+          key={inSeries.id}
+          title={fullName(inSeries)}
+          person={inSeries}
+          step={step}
+          onClose={() => setSeries(undefined)}
+          onSave={(details, opened) => saveInSeries(() => savePerson(db, opened!, details))}
+        />
+      )}
+      {inSeries && series?.what === 'avatars' && (
+        <AvatarEditor
+          key={inSeries.id}
+          person={inSeries}
+          step={step}
+          onClose={() => setSeries(undefined)}
+          onSave={(avatar) => saveInSeries(() => saveAvatar(db, inSeries.id, avatar))}
         />
       )}
       {open === 'edit' && selected && (
