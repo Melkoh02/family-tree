@@ -144,6 +144,7 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
   })
 
   it('remembers who someone is in a tree', async () => {
+    await shareTree(owner.db, tree, viewer.email, 'viewer')
     const id = await add('Me')
     await saveSelf(owner.db, tree, id)
     expect([(await load()).selfId, (await load(viewer)).selfId]).toEqual([id, undefined])
