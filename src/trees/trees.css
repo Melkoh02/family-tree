@@ -125,7 +125,7 @@
 
 .share-form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 140px auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 12px;
 }
@@ -135,29 +135,53 @@
 }
 
 
-.invites {
-  padding-top: 14px;
-  border-top: 1px solid #d3bf9f;
-}
-
-.invites h3 {
+.dialog-body h3 {
   margin: 0 0 4px;
   font-size: 19px;
   font-weight: 600;
 }
 
-.invite-new {
+.access {
   display: flex;
-  align-items: end;
+  flex-direction: column;
   gap: 12px;
-  margin: 10px 0 14px;
 }
 
-.invite-new .field {
-  width: 180px;
+.access-checks,
+.share-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
 }
 
-.members input {
+.share-link {
+  gap: 8px 14px;
+}
+
+.access-people summary {
+  min-height: 32px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.access-people p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.members li > .member-access {
+  flex: 1 0 100%;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0 12px;
+}
+
+.member-access .access {
+  width: 100%;
+}
+
+.members input[readonly] {
   width: 100%;
   height: 44px;
   padding: 0 8px;
@@ -195,26 +219,6 @@
 .members span {
   color: var(--ink-soft);
   font-size: 15px;
-}
-
-.members select {
-  height: 44px;
-  padding: 0 8px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 0;
-  background: var(--print);
-  color: var(--ink);
-  font: inherit;
-}
-
-@media (max-width: 460px) {
-  .share-form {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .share-form .field:first-child {
-    grid-column: 1 / -1;
-  }
 }
 
 .file-field {

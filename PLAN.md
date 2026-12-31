@@ -61,7 +61,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 
 An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes, glasses and beard style. Every colour is a ready one or any other. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
 
-Owners share a tree with approved accounts by email address, to view or to edit. Or they send a link, which anyone who has it can use for 14 days to join the tree. Someone new signs up from the link and joins, but still waits for an admin before seeing anything. The owner can cancel a link; people who already joined stay until they are removed.
+Owners share a tree with approved accounts by email address, to view or to edit. For a viewer they can leave out people, dates, places, stories or who living people are. Access rules can only hide whole rows, so someone with limits cannot read the tables at all: `open_limited_tree` gives them what is left. The people to share are a fixed list, so nobody added later is shared by accident. Or they send a link, which anyone who has it can use for 14 days to join the tree. Someone new signs up from the link and joins, but still waits for an admin before seeing anything. The owner can cancel a link; people who already joined stay until they are removed.
 
 New accounts wait until an admin approves them, and see nothing before that. Email addresses are not checked, so the admin has to know who is asking. Reset emails only reach the project's own team, so an admin sets a new password for anyone else who forgot theirs.
 

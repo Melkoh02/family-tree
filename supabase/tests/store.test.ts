@@ -7,7 +7,7 @@ import {
   addLinks, addPerson, addStory, ConflictError, createTree, createTreeFrom, deleteStory, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
   savePartnership, savePerson, saveSelf, saveStory, treeMessage,
 } from '../../src/trees/store.ts'
-import { acceptInvite, createInvite, deleteInvite, listInvites, listMembers, lookAtInvite, removeMember, setMemberRole, shareTree } from '../../src/trees/sharing.ts'
+import { acceptInvite, createInvite, deleteInvite, listInvites, listMembers, lookAtInvite, removeMember, setMemberAccess, shareTree } from '../../src/trees/sharing.ts'
 import { readTree, writeTree } from '../../src/trees/treeFile.ts'
 import { samples } from '../../src/family/samples/index.ts'
 import { databaseUrl } from './database.ts'
@@ -132,7 +132,7 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
   it('shares, changes and stops sharing', async () => {
     const member = { userId: viewer.id, name: '', email: viewer.email }
     expect(await listMembers(owner.db, tree)).toEqual([{ ...member, role: 'viewer' }])
-    await setMemberRole(owner.db, tree, viewer.id, 'editor')
+    await setMemberAccess(owner.db, tree, viewer.id, 'editor')
     expect((await load(viewer)).role).toBe('editor')
     expect(await shareTree(owner.db, tree, ` ${viewer.email.toUpperCase()} `, 'viewer')).toBe(viewer.email)
     expect((await load(viewer)).role).toBe('viewer')
@@ -151,12 +151,27 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     expect((await load()).selfId).toBeUndefined()
   })
 
+  it('gives a viewer with limits only what is left', async () => {
+    const shared = await createTree(owner.db, 'Limited')
+    const [seen, unseen] = [randomUUID(), randomUUID()]
+    await addPerson(owner.db, shared, seen, { givenName: 'Seen', familyName: '', birthYear: 1950, birthMonth: 4 })
+    await addPerson(owner.db, shared, unseen, { givenName: 'Unseen', familyName: '' })
+    await shareTree(owner.db, shared, viewer.email, 'viewer', { dates: 'years', living: 'same', places: true, stories: true, people: [seen] })
+    const limited = (await loadTree(viewer.db, shared, viewer.id))!
+    expect(limited).toMatchObject({ role: 'viewer', isLimited: true })
+    expect(limited.family.people).toEqual([expect.objectContaining({ givenName: 'Seen', birthYear: 1950, birthMonth: undefined })])
+    expect((await listTrees(viewer.db, viewer.id)).find(({ id }) => id === shared)).toMatchObject({ isLimited: true })
+    await setMemberAccess(owner.db, shared, viewer.id, 'viewer')
+    expect((await loadTree(viewer.db, shared, viewer.id))!.family.people).toHaveLength(2)
+    await deleteTree(owner.db, shared)
+  })
+
   it('lets people join with a link until it is cancelled', async () => {
     const shared = await createTree(owner.db, 'Joinable')
     await createInvite(owner.db, shared, 'viewer')
     const [invite] = await listInvites(owner.db, shared)
     expect(await listInvites(viewer.db, shared)).toEqual([])
-    expect(await lookAtInvite(viewer.db, invite.id)).toEqual({ treeName: 'Joinable', invitedBy: '', role: 'viewer' })
+    expect(await lookAtInvite(viewer.db, invite.id)).toEqual({ treeName: 'Joinable', invitedBy: '', role: 'viewer', isLimited: false })
     expect(await acceptInvite(viewer.db, invite.id)).toBe(shared)
     expect((await loadTree(viewer.db, shared, viewer.id))!.role).toBe('viewer')
     await deleteInvite(owner.db, invite.id)
