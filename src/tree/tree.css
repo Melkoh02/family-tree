@@ -75,6 +75,7 @@
   line-height: 18px;
   text-align: center;
   white-space: normal;
+  transform: translate(-50%, -100%);
 }
 
 /* Cards */

@@ -7,7 +7,7 @@ export const PARTNER_GAP = 88
 export const CARD_GAP = 40
 /** Room left in a row for a line that passes through it. */
 export const PASSAGE_WIDTH = 24
-/** Space under a row for "Married 1960", then the lanes, then space above the next row. */
+/** Space under a row for "Married 1960" when partners are apart, then the lanes, then space above the next row. */
 export const UNION_LABEL_ZONE = 42
 export const LANE_HEIGHT = 16
 export const CHILD_LABEL_HEIGHT = 26
