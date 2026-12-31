@@ -123,8 +123,8 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
 
   it('lists trees with roles and counts, and lets viewers only look', async () => {
     const count = (await load()).family.people.length
-    expect(await listTrees(owner.db, owner.id)).toEqual([{ id: tree, name: 'The Halvorsens', role: 'owner', peopleCount: count }])
-    expect(await listTrees(viewer.db, viewer.id)).toEqual([{ id: tree, name: 'The Halvorsens', role: 'viewer', peopleCount: count }])
+    expect(await listTrees(owner.db, owner.id)).toEqual([{ id: tree, name: 'The Halvorsens', role: 'owner', isLimited: false, peopleCount: count }])
+    expect(await listTrees(viewer.db, viewer.id)).toEqual([{ id: tree, name: 'The Halvorsens', role: 'viewer', isLimited: false, peopleCount: count }])
     await expect(renameTree(viewer.db, tree, 'Mine')).rejects.toThrow()
     await expect(addPerson(viewer.db, tree, randomUUID(), { givenName: 'No', familyName: '' })).rejects.toMatchObject({ code: '42501' })
   })
