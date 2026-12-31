@@ -20,12 +20,14 @@ interface TreeViewProps {
   viewKey: string
   selectedId?: string
   onSelect: (id: string) => void
+  /** On phones, goes back to seeing one person at a time. */
+  onShowNear?: () => void
   ref?: Ref<TreeViewHandle>
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
-export function TreeView({ family, title, viewKey, selectedId, onSelect, ref }: TreeViewProps) {
+export function TreeView({ family, title, viewKey, selectedId, onSelect, onShowNear, ref }: TreeViewProps) {
   const layout = useMemo(() => layoutTree(family), [family])
   const [isPrinting, setIsPrinting] = useState(false)
   const stopPrinting = useCallback(() => setIsPrinting(false), [])
@@ -53,6 +55,7 @@ export function TreeView({ family, title, viewKey, selectedId, onSelect, ref }: 
         <p>
           {plural(layout.people.length, 'person', 'people')}, {plural(layout.generationCount, 'generation', 'generations')}
         </p>
+        {onShowNear && <button type="button" className="link-button" onClick={onShowNear}>One at a time</button>}
         <button type="button" className="link-button tree-print" onClick={() => setIsPrinting(true)}>Print</button>
         <ZoomControls percent={percent} zoomBy={zoomBy} showAll={showAll} />
       </footer>

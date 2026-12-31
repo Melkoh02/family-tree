@@ -1050,3 +1050,195 @@
     flex: none;
   }
 }
+
+/* Tree on phones */
+
+.near {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.near-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: 18px 12px 24px;
+  overflow-y: auto;
+}
+
+.near-scroll > * {
+  flex: none;
+}
+
+.near-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.near button {
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.near .link-button {
+  color: var(--accent);
+}
+
+.near-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 98px;
+  height: 100%;
+  padding: 5px 5px 7px;
+  border: 0;
+  background: var(--print);
+  box-shadow: 0 1px 2px #35261b55, 0 5px 12px #35261b2e;
+  overflow-wrap: anywhere;
+}
+
+.near-card :is(.portrait, .near-gap) {
+  width: 88px;
+  height: 84px;
+}
+
+.near-card strong {
+  margin-top: 5px;
+  font-weight: 600;
+}
+
+.near-card strong + span,
+.near-partner strong + span,
+.near-centre strong ~ span {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.near-add {
+  border: 2px dashed var(--rule);
+  background: none;
+  box-shadow: none;
+}
+
+.near-gap {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 34px;
+}
+
+.near-add strong {
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.near-stem {
+  display: block;
+  width: 0;
+  height: 22px;
+  margin: 0 auto;
+  border-left: 2px solid var(--rule);
+}
+
+.near-stem[data-ended] {
+  border-left-style: dashed;
+}
+
+.near-centre,
+.near-partner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 100%;
+  border: 0;
+  background: var(--print);
+  box-shadow: 0 1px 2px #35261b55, 0 5px 12px #35261b2e;
+  text-align: left;
+}
+
+.near-centre {
+  padding: 8px 20px 8px 8px;
+  outline: 3px solid var(--accent);
+}
+
+.near-centre:focus-visible {
+  outline-offset: 4px;
+}
+
+.near-centre .portrait {
+  flex: none;
+  width: 116px;
+  height: 116px;
+}
+
+.near :is(.near-centre, .near-partner) > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.near-centre strong {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.near-centre .near-more {
+  margin-top: 10px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.near-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+
+.near-group + .near-group {
+  margin-top: 4px;
+}
+
+.near-partner {
+  min-height: 68px;
+  padding: 5px 16px 5px 5px;
+}
+
+.near-partner .portrait {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  font-size: 20px;
+}
+
+.near-partner strong {
+  font-weight: 600;
+}
+
+.near-siblings {
+  width: 100%;
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid #d3bf9f;
+}
+
+.near-siblings h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+  font-weight: 500;
+  text-align: center;
+}
