@@ -1,6 +1,8 @@
 # Kin: plan
 
-Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2). Creating trees and adding, editing, linking and removing people built (milestone 3, except the phone tree below), 30 December 2026. Named Kin, and will live at `kin.melkoh.dev`.
+Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2). Creating trees and adding, editing, linking and removing people built (milestone 3, except the phone tree below), 30 December 2026. List, timeline, fan and web views, a relationship finder and the dates page built, 31 December 2026. Named Kin, and will live at `kin.melkoh.dev`.
+
+Designs of the views: https://claude.ai/artifact/3WkuEWENsUCityykRE28d5
 
 Designs: https://claude.ai/artifact/6HFCV12byPTtYWUYDTB1fw (row A, warm heirloom, is the chosen look)
 
@@ -18,7 +20,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 - Tree view: pan, zoom, search, and centring on any person
 - A customizable avatar for each person
 - Person profile with family grouped by partnership, and life events
-- Dates page and email reminders
+- Dates page. Dates can be saved to a phone's or computer's own calendar, which can remind people without any emails from Kin. Email reminders need an email service and wait until there is one.
 - Invites with three roles: owner, can edit, can view
 - Optional public link that hides living people
 - Export of all tree data as JSON
@@ -93,7 +95,8 @@ Users enter details about relatives who never signed up, including children. Thi
 | Tree | Whole tree of framed portraits; choosing someone opens their page | One person at a time, with parents above and children below |
 | Profile | Family by partnership, beside life events | Stacked |
 | Add relative | Form with a live preview of the new link | Full-screen form |
-| Dates | List, month calendar, reminder settings | List |
+| Dates | List of the next year by month, file for the calendar | List |
+| List, timeline, fan, web | Tabs above the tree | The timeline is a list of events and the fan a list of ancestors |
 | Sharing | Members, invites, public link preview | Stacked |
 
 The person's page became a panel beside the tree, or below it on a phone. Phones still show the same tree as desktops instead of one person at a time.

@@ -10,16 +10,18 @@ import { useToday } from './useToday.ts'
 
 interface ListViewProps {
   family: Family
+  /** What to show at first. */
+  filter?: Filter
   selectedId?: string
   onSelect: (id: string) => void
   /** Left out when the family can't be changed. */
   onEdit?: (id: string) => void
 }
 
-type Filter = 'everyone' | 'living' | 'missing'
+export type Filter = 'everyone' | 'living' | 'missing'
 
-export function ListView({ family, selectedId, onSelect, onEdit }: ListViewProps) {
-  const [filter, setFilter] = useState<Filter>('everyone')
+export function ListView({ family, filter: firstFilter = 'everyone', selectedId, onSelect, onEdit }: ListViewProps) {
+  const [filter, setFilter] = useState(firstFilter)
   const [grouping, setGrouping] = useState<Grouping>('generation')
   const today = useToday()
   const groups = useMemo(() => groupPeople(family, grouping), [family, grouping])

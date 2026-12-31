@@ -44,6 +44,11 @@ export function createFamily(name: string, seed = 1) {
       })
       return builder
     },
+    /** The day a couple's partnership started. */
+    wedding(a: string, b: string, startMonth: number, startDay: number) {
+      Object.assign(family.partnerships.find(({ id }) => id === `${a}+${b}`)!, { startMonth, startDay })
+      return builder
+    },
     children(parents: string[], children: string[], kind: ParentKind = 'birth', startYear?: number) {
       for (const childId of children)
         for (const parentId of parents) family.parentLinks.push({ childId, parentId, kind, startYear })

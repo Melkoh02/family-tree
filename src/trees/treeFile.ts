@@ -1,6 +1,7 @@
 import { AGES, type Avatar, BEARD_STYLES, CLOTHES_COLOURS, HAIR_COLOURS, HAIR_STYLES, isCustomColour, SEXES, SKIN_TONES } from '../avatar/avatar.ts'
 import { dateProblem, type PartialDate, PRECISIONS } from '../family/dates.ts'
 import { type Family, PARENT_KINDS, type ParentLink, type Partnership, type Person } from '../family/types.ts'
+import { safeFileName, saveFile } from '../ui/saveFile.ts'
 import { TreeProblem } from './store.ts'
 
 const FORMAT = 'kin-tree'
@@ -14,10 +15,7 @@ export function writeTree(family: Family, now = new Date()): string {
   return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), ...family, people }, null, 2)
 }
 
-export function treeFileName(name: string, now = new Date()): string {
-  const safe = name.replace(/[^\p{L}\p{N} '’-]+/gu, ' ').replace(/\s+/g, ' ').trim()
-  return `${safe || 'Family tree'} ${now.toISOString().slice(0, 10)}.json`
-}
+export const treeFileName = (name: string, now = new Date()) => `${safeFileName(name)} ${now.toISOString().slice(0, 10)}.json`
 
 type Fields = Record<string, unknown>
 
@@ -149,12 +147,4 @@ export function readTree(content: string): Family {
 }
 
 /** Has the browser save a tree as a file. */
-export function downloadTree(family: Family): void {
-  const url = URL.createObjectURL(new Blob([writeTree(family)], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = treeFileName(family.name)
-  link.click()
-  // Some browsers only start reading it after the click has been handled.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
+export const downloadTree = (family: Family) => saveFile(treeFileName(family.name), writeTree(family), 'application/json')

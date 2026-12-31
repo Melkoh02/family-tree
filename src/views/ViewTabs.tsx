@@ -1,6 +1,7 @@
 const VIEWS = [
   { id: 'tree', label: 'Tree' },
   { id: 'list', label: 'List' },
+  { id: 'dates', label: 'Dates' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'fan', label: 'Fan' },
   { id: 'web', label: 'Web' },

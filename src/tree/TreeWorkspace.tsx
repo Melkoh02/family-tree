@@ -4,8 +4,9 @@ import type { Family, Person } from '../family/types.ts'
 import type { FamilyLink } from '../person/LinkDialog.tsx'
 import { PersonPanel } from '../person/PersonPanel.tsx'
 import { PersonSearch } from '../PersonSearch.tsx'
+import { DatesView } from '../views/DatesView.tsx'
 import { FanView } from '../views/FanView.tsx'
-import { ListView } from '../views/ListView.tsx'
+import { type Filter, ListView } from '../views/ListView.tsx'
 import { RelatedView } from '../views/RelatedView.tsx'
 import { TimelineView } from '../views/TimelineView.tsx'
 import { type View, ViewTabs } from '../views/ViewTabs.tsx'
@@ -35,6 +36,7 @@ interface TreeWorkspaceProps {
 /** A family with its search, the ways to see it, and the chosen person's details. */
 export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, empty }: TreeWorkspaceProps) {
   const [view, setView] = useState<View | 'related'>('tree')
+  const [listFilter, setListFilter] = useState<Filter>()
   const [relatedFrom, setRelatedFrom] = useState<string>()
   /** Who the fan and a large web are about. */
   const [focusId, setFocusId] = useState<string>()
@@ -72,7 +74,15 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
       </header>
       <main className="app-main">
         <div className="focus-bar">
-          {isEmpty ? <p>Nobody here yet</p> : <ViewTabs view={view} onChange={setView} />}
+          {isEmpty ? <p>Nobody here yet</p> : (
+            <ViewTabs
+              view={view}
+              onChange={(next) => {
+                setListFilter(undefined)
+                setView(next)
+              }}
+            />
+          )}
           {(family.people.length > 1 || treeActions) && (
             <div className="tree-actions">
               {family.people.length > 1 && <button type="button" className="link-button" aria-pressed={view === 'related'} onClick={() => showRelated(selected?.id)}>How are they related?</button>}
@@ -92,7 +102,17 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
           <div className="tree-and-person">
             <div className="view-space">
               {view === 'tree' && <TreeView ref={treeRef} family={shown} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} />}
-              {view === 'list' && <ListView family={family} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} />}
+              {view === 'list' && <ListView family={family} filter={listFilter} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} />}
+              {view === 'dates' && (
+                <DatesView
+                  family={family}
+                  onSelect={toggle}
+                  onShowMissing={() => {
+                    setListFilter('missing')
+                    setView('list')
+                  }}
+                />
+              )}
               {view === 'timeline' && <TimelineView family={family} selectedId={selected?.id} onSelect={toggle} />}
               {view === 'fan' && <FanView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} onAddParent={onAddParent} />}
               {view === 'web' && <WebView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} />}
