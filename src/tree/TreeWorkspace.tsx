@@ -6,6 +6,7 @@ import { PersonPanel } from '../person/PersonPanel.tsx'
 import { PersonSearch } from '../PersonSearch.tsx'
 import { FanView } from '../views/FanView.tsx'
 import { ListView } from '../views/ListView.tsx'
+import { RelatedView } from '../views/RelatedView.tsx'
 import { TimelineView } from '../views/TimelineView.tsx'
 import { type View, ViewTabs } from '../views/ViewTabs.tsx'
 import { WebView } from '../views/WebView.tsx'
@@ -33,7 +34,8 @@ interface TreeWorkspaceProps {
 
 /** A family with its search, the ways to see it, and the chosen person's details. */
 export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, empty }: TreeWorkspaceProps) {
-  const [view, setView] = useState<View>('tree')
+  const [view, setView] = useState<View | 'related'>('tree')
+  const [relatedFrom, setRelatedFrom] = useState<string>()
   /** Who the fan and a large web are about. */
   const [focusId, setFocusId] = useState<string>()
   const [closeTo, setCloseTo] = useState<string>()
@@ -52,6 +54,11 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
     else setCloseTo(undefined)
   }
 
+  const showRelated = (from?: string) => {
+    setRelatedFrom(from)
+    setView('related')
+  }
+
   return (
     <div className="app">
       <nav className="app-nav">{navigation}</nav>
@@ -66,7 +73,12 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
       <main className="app-main">
         <div className="focus-bar">
           {isEmpty ? <p>Nobody here yet</p> : <ViewTabs view={view} onChange={setView} />}
-          {treeActions && <div className="tree-actions">{treeActions}</div>}
+          {(family.people.length > 1 || treeActions) && (
+            <div className="tree-actions">
+              {family.people.length > 1 && <button type="button" className="link-button" aria-pressed={view === 'related'} onClick={() => showRelated(selected?.id)}>How are they related?</button>}
+              {treeActions}
+            </div>
+          )}
         </div>
         {view === 'tree' && centre && (
           <div className="focus-bar">
@@ -78,11 +90,14 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
           empty
         ) : (
           <div className="tree-and-person">
-            {view === 'tree' && <TreeView ref={treeRef} family={shown} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} />}
-            {view === 'list' && <ListView family={family} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} />}
-            {view === 'timeline' && <TimelineView family={family} selectedId={selected?.id} onSelect={toggle} />}
-            {view === 'fan' && <FanView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} onAddParent={onAddParent} />}
-            {view === 'web' && <WebView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} />}
+            <div className="view-space">
+              {view === 'tree' && <TreeView ref={treeRef} family={shown} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} />}
+              {view === 'list' && <ListView family={family} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} />}
+              {view === 'timeline' && <TimelineView family={family} selectedId={selected?.id} onSelect={toggle} />}
+              {view === 'fan' && <FanView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} onAddParent={onAddParent} />}
+              {view === 'web' && <WebView family={family} centreId={focusId} onCentre={setFocusId} selectedId={selected?.id} onSelect={toggle} />}
+              {view === 'related' && <RelatedView key={relatedFrom} family={family} firstId={relatedFrom} selectedId={selected?.id} onSelect={toggle} />}
+            </div>
             {selected && (
               <PersonPanel
                 key={selected.id}
