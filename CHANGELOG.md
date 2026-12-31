@@ -2,6 +2,17 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-31
+
+### Added
+
+- Stories: moments and memories about one or more people, with a text, date and place if known. They show beside a person's details and in the timeline, and are part of downloaded trees
+- On phones, the tree shows one person at a time with their closest family. “Whole tree” shows everyone
+
+### Deployment
+
+- Needs the database migration `20261231000000_stories.sql`, applied before the app is deployed
+
 ## [0.5.0] - 2026-12-31
 
 ### Added
@@ -93,6 +104,7 @@ First release.
 - Trees can't be shared with other people yet
 - Only members of the project's Supabase organization can confirm an account until an email service is set up
 
+[0.6.0]: https://github.com/Melkoh02/kin/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Melkoh02/kin/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Melkoh02/kin/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Melkoh02/kin/releases/tag/v0.3.0
