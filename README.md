@@ -34,7 +34,7 @@ update public.accounts set status = 'approved', is_admin = true where email = 'y
 
 When adding a table, turn on row level security, add the "Only approved accounts" policy, grant only what the app needs, and add the table to `supabase/tests/access.test.ts`, which fails until you do.
 
-A downloaded tree is a JSON file, written and checked by `src/trees/treeFile.ts`. When people or links get a new field, add it there too, or it is lost from downloads. Supabase's free plan has no backups, so these files are the only copies.
+A downloaded tree is a JSON file, written and checked by `src/trees/treeFile.ts`. When people, links or stories get a new field, add it there too, or it is lost from downloads. Supabase's free plan has no backups, so these files are the only copies.
 
 ## Ways to see a family
 

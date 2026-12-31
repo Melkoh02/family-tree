@@ -36,7 +36,7 @@ describe('a new account', () => {
 describe.each(['pending', 'blocked'])('a %s account', (status) => {
   beforeEach(() => setStatus('owner', status))
 
-  it.each(['trees', 'tree_members', 'people', 'partnerships', 'parent_links'])('sees nothing in %s', async (table) => {
+  it.each(['trees', 'tree_members', 'people', 'partnerships', 'parent_links', 'stories'])('sees nothing in %s', async (table) => {
     expect(await db.as(family.users.owner, `select 1 from ${table}`)).toEqual([])
   })
 

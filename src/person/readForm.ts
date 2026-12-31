@@ -1,5 +1,5 @@
 import { dateProblem, type PartialDate, type Precision } from '../family/dates.ts'
-import type { Partnership, PersonDetails } from '../family/types.ts'
+import type { Partnership, PersonDetails, StoryDetails } from '../family/types.ts'
 
 /** Something to fix in a form before it can be saved. */
 export class FormProblem extends Error {}
@@ -54,6 +54,12 @@ export function readPerson(values: FormData): PersonDetails {
     deathPlace: isDeceased ? readText(values, 'deathPlace') : '',
     isDeceased,
   }
+}
+
+export function readStory(values: FormData, personIds: string[]): StoryDetails {
+  const title = readText(values, 'title')
+  if (!title) throw new FormProblem('Give the story a title.')
+  return { personIds, title, body: readText(values, 'body').replace(/\r\n/g, '\n'), place: readText(values, 'place'), ...readDate(values, 'event', 'When') }
 }
 
 export function readPartnership(values: FormData): Omit<Partnership, 'id' | 'partnerIds'> {

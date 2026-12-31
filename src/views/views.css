@@ -424,6 +424,16 @@
   pointer-events: none;
 }
 
+.story-mark {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--print);
+  background: var(--ink);
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+
 .couple-mark[data-over] {
   border-left-style: dashed;
 }

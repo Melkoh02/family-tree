@@ -1,5 +1,5 @@
 import type { Avatar } from '../avatar/avatar.ts'
-import type { Precision } from './dates.ts'
+import type { PartialDate, Precision } from './dates.ts'
 
 export const PARENT_KINDS = [
   { id: 'birth', label: 'Birth' },
@@ -60,9 +60,25 @@ export interface ParentLink {
   startYear?: number
 }
 
+/** Something that happened, or a tale worth keeping. */
+export interface Story extends PartialDate {
+  id: string
+  /** Can include people who were removed from the tree. */
+  personIds: string[]
+  title: string
+  body: string
+  place: string
+  /** When a saved story last changed. */
+  updatedAt?: string
+}
+
+/** What the story form asks for. */
+export type StoryDetails = Omit<Story, 'id' | 'updatedAt'>
+
 export interface Family {
   name: string
   people: Person[]
   partnerships: Partnership[]
   parentLinks: ParentLink[]
+  stories?: Story[]
 }

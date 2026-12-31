@@ -1,6 +1,7 @@
 import { birthOf, type Day, deathOf, hasDied, isLiving, yearsBetween } from './ages.ts'
 import { layoutTree } from '../tree/layout/index.ts'
 import { formatDate } from './dates.ts'
+import { peopleIn } from './stories.ts'
 import type { Family, Person } from './types.ts'
 import { joinNames, shortName } from './words.ts'
 
@@ -39,7 +40,7 @@ export interface HistoryEvent {
   text: string
 }
 
-/** Births, deaths, weddings, separations and adoptions with a known year, oldest first. */
+/** Births, deaths, weddings, separations, adoptions and stories with a known year, oldest first. */
 export function historyOf(family: Family): HistoryEvent[] {
   const byId = new Map(family.people.map((person) => [person.id, person]))
   const events: HistoryEvent[] = []
@@ -67,6 +68,10 @@ export function historyOf(family: Family): HistoryEvent[] {
     joined.add(key)
     const child = byId.get(childId)!
     add(key, { year: startYear }, [child], `${shortName(child)} joins the family`)
+  }
+  for (const story of family.stories ?? []) {
+    const people = peopleIn(family, story)
+    if (people.length > 0) add(`story-${story.id}`, story, people, story.title)
   }
   return events.sort((a, b) => a.year - b.year || (a.month ?? 0) - (b.month ?? 0) || (a.day ?? 0) - (b.day ?? 0))
 }
