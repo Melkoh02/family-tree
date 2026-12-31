@@ -53,6 +53,8 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 | `tree_members` | User, tree, role (editor or viewer) |
 | `tree_selves` | Which person in a tree each account is. Only they see it |
 | `invites` | Tree, role, expiry. The id is the secret part of the link |
+| `comparisons` | Two trees being compared. Until someone accepts, the id is the secret part of the link |
+| `matches` | Two people who may be the same, how sure Kin is, why, and what each owner answered |
 | `people` | Names, birth and death dates and places, living status, avatar |
 | `partnerships` | Two people, type (married, partners), start, end, how it ended |
 | `parent_links` | Child, parent, kind (birth, adoptive, step, foster), start date |
@@ -62,6 +64,8 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 An avatar is a handful of choices, not an image: male or female, age, skin tone, hair, hair colour, clothes, glasses and beard style. Every colour is a ready one or any other. Unless an age is picked, it follows the person's dates (child under 13, teen under 18, old from 65), so avatars grow up by themselves. Someone without an avatar shows their initials.
 
 Owners share a tree with approved accounts by email address, to view or to edit. For a viewer they can leave out people, dates, places, stories or who living people are. Access rules can only hide whole rows, so someone with limits cannot read the tables at all: `open_limited_tree` gives them what is left. The people to share are a fixed list, so nobody added later is shared by accident. Or they send a link, which anyone who has it can use for 14 days to join the tree. Someone new signs up from the link and joins, but still waits for an admin before seeing anything. The owner can cancel a link; people who already joined stay until they are removed.
+
+Two owners can compare trees without seeing each other's. One sends a link that works once, the other picks a tree, and the database looks for people who are in both. It scores names (spelled in different ways), dates, places and relatives, and turns that into a percentage. A name alone never gets past 70%. Each owner then says whether it's the same person, whenever they like. Once both confirmed someone, either can share all of their tree or a part, such as everyone from the shared relative down to themselves.
 
 New accounts wait until an admin approves them, and see nothing before that. Email addresses are not checked, so the admin has to know who is asking. Reset emails only reach the project's own team, so an admin sets a new password for anyone else who forgot theirs.
 
@@ -88,6 +92,8 @@ Users enter details about relatives who never signed up, including children. Thi
 - People count as living unless they have a death date, are marked as deceased, or were born over 110 years ago.
 - The public link is served by a function that removes living people's names, avatars and dates before sending anything. Hiding them in the page is not enough.
 - Public pages ask search engines not to index them.
+- Nobody can read comparisons or matches directly. Functions give each owner only their own person, the percentage, and which facts agree or differ, never the other's values. The other's answer shows after answering, so nobody just agrees.
+- A comparison still says something: a match on a birthday tells you the other tree has that birthday. So it takes both owners, each person has at most one match, trees can be compared ten times a day, and either owner can end it.
 - Anyone can request removal of their own details, even without an account.
 - Export and full deletion are in version 1.
 - Before public launch, get the privacy policy and terms checked for the countries you launch in.

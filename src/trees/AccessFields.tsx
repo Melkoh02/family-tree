@@ -20,6 +20,8 @@ interface AccessFieldsProps {
   onChange: (access: Access | undefined) => void
   /** Who to suggest as the ends of a line. */
   line?: { from?: string; to?: string }
+  /** Starts with everyone between those two chosen. */
+  startsWithLine?: boolean
 }
 
 const SCOPES: { id: Exclude<Scope, 'kept'>; label: string }[] = [
@@ -30,12 +32,12 @@ const SCOPES: { id: Exclude<Scope, 'kept'>; label: string }[] = [
 ]
 
 /** What someone may do with a tree, and how much of it they see. */
-export function AccessFields({ family, access, onChange, line }: AccessFieldsProps) {
+export function AccessFields({ family, access, onChange, line, startsWithLine }: AccessFieldsProps) {
   const [role, setRole] = useState(access.role)
   const [limits, setLimits] = useState(access.limits ?? NO_LIMITS)
   const [isCustom, setIsCustom] = useState(detailsOf(limits) === 'custom')
   const [kept] = useState(access.limits?.people)
-  const [scope, setScope] = useState<Scope>(kept ? 'kept' : 'everyone')
+  const [scope, setScope] = useState<Scope>(kept ? 'kept' : startsWithLine ? 'line' : 'everyone')
   const [ends, setEnds] = useState([line?.from ?? '', line?.to ?? ''])
 
   const peopleIn = (nextScope: Scope, [first, second]: string[]): string[] | undefined => {

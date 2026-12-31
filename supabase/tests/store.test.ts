@@ -8,6 +8,7 @@ import {
   savePartnership, savePerson, saveSelf, saveStory, treeMessage,
 } from '../../src/trees/store.ts'
 import { acceptInvite, createInvite, deleteInvite, listInvites, listMembers, lookAtInvite, removeMember, setMemberAccess, shareTree } from '../../src/trees/sharing.ts'
+import { acceptComparison, answerMatch, compareAgain, createComparison, endComparison, listComparisons, listMatches, lookAtComparison, shareCompared } from '../../src/compare/comparisons.ts'
 import { readTree, writeTree } from '../../src/trees/treeFile.ts'
 import { samples } from '../../src/family/samples/index.ts'
 import { databaseUrl } from './database.ts'
@@ -179,6 +180,33 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     expect(await lookAtInvite(viewer.db, invite.id)).toBeUndefined()
     expect(await acceptInvite(viewer.db, invite.id)).toBeNull()
     await deleteTree(owner.db, shared)
+  })
+
+  it('compares two trees without showing either', async () => {
+    const [mine, theirs] = [await createTree(owner.db, 'Mine'), await createTree(viewer.db, 'Theirs')]
+    const [ann, anne] = [randomUUID(), randomUUID()]
+    const born = { birthYear: 1950, birthMonth: 4, birthDay: 5 }
+    await addPerson(owner.db, mine, ann, { givenName: 'Ann', familyName: 'Lopez', ...born })
+    await addPerson(viewer.db, theirs, anne, { givenName: 'Ann', familyName: 'Lopes', ...born })
+
+    const id = await createComparison(owner.db, mine)
+    expect(await lookAtComparison(viewer.db, id)).toEqual({ invitedBy: '' })
+    expect(await acceptComparison(viewer.db, id, theirs)).toBe(id)
+    const [match] = await listMatches(owner.db, id)
+    expect(match).toMatchObject({ personId: ann, agrees: ['given_name', 'family_name', 'birthday'], other: undefined })
+    await answerMatch(owner.db, match.id, 'yes')
+    await answerMatch(viewer.db, match.id, 'yes')
+    await compareAgain(viewer.db, id)
+    expect((await listMatches(viewer.db, id))[0]).toMatchObject({ personId: anne, answer: 'yes', otherAnswer: 'yes' })
+    expect(await loadTree(viewer.db, mine, viewer.id)).toBeUndefined()
+
+    expect(await shareCompared(owner.db, id, 'viewer', { dates: 'none', living: 'same', places: true, stories: true })).toBe(true)
+    expect((await loadTree(viewer.db, mine, viewer.id))!.family.people).toEqual([expect.objectContaining({ givenName: 'Ann', birthYear: undefined })])
+    expect(await listComparisons(owner.db)).toEqual([expect.objectContaining({ id, treeName: 'Mine', isShared: true, otherTreeId: undefined, confirmed: 1 })])
+    await endComparison(viewer.db, id)
+    expect(await listComparisons(owner.db)).toEqual([])
+    await deleteTree(owner.db, mine)
+    await deleteTree(viewer.db, theirs)
   })
 
   it('brings back a downloaded tree, in the same order', async () => {
