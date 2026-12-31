@@ -96,6 +96,17 @@
   cursor: pointer;
 }
 
+.card-you {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 8px;
+  background: var(--accent);
+  color: var(--print);
+  font-size: 14px;
+  line-height: 1.2;
+}
+
 .card[aria-pressed='true'] {
   outline: 3px solid var(--accent);
 }

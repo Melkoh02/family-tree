@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { PersonPortrait } from '../avatar/PersonPortrait.tsx'
 import { formatDate } from '../family/dates.ts'
 import { fullName, lifeYears } from '../family/people.ts'
+import { createRelationshipFinder } from '../family/relationship.ts'
 import { relativesOf } from '../family/relatives.ts'
 import type { Family, Person, Story } from '../family/types.ts'
 import type { FamilyLink } from './LinkDialog.tsx'
@@ -12,6 +13,8 @@ import './person.css'
 interface PersonPanelProps {
   family: Family
   person: Person
+  /** The person using the app, if they are in this tree. */
+  selfId?: string
   /** Buttons for what can be done with this person. */
   actions: ReactNode
   onSelect: (id: string) => void
@@ -23,8 +26,14 @@ interface PersonPanelProps {
 }
 
 /** Someone's details and immediate family, beside the tree. */
-export function PersonPanel({ family, person, actions, onSelect, onChangeLink, onStory, onClose }: PersonPanelProps) {
+export function PersonPanel({ family, person, selfId, actions, onSelect, onChangeLink, onStory, onClose }: PersonPanelProps) {
   const { parents, siblings, groups } = relativesOf(family, person.id)
+  const toYou = useMemo(() => {
+    if (!selfId || !family.people.some(({ id }) => id === selfId)) return undefined
+    if (person.id === selfId) return 'This is you'
+    const { term } = createRelationshipFinder(family)(person.id, selfId)
+    return term && `Your ${term}`
+  }, [family, person.id, selfId])
   const born = formatDate({ year: person.birthYear, month: person.birthMonth, day: person.birthDay, precision: person.birthPrecision })
   const died = formatDate({ year: person.deathYear, month: person.deathMonth, day: person.deathDay, precision: person.deathPrecision })
 
@@ -51,6 +60,7 @@ export function PersonPanel({ family, person, actions, onSelect, onChangeLink, o
         </div>
         <div>
           <h2>{fullName(person)}</h2>
+          {toYou && <p className="to-you">{toYou}</p>}
           {(born || person.birthPlace) && <p>Born {[born, person.birthPlace].filter(Boolean).join(', ')}</p>}
           {(died || person.deathPlace || person.isDeceased) && <p>Died {[died, person.deathPlace].filter(Boolean).join(', ')}</p>}
         </div>

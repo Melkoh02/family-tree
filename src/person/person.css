@@ -46,6 +46,10 @@
   overflow-wrap: anywhere;
 }
 
+.person-panel .to-you {
+  color: var(--accent);
+}
+
 .panel-close {
   width: 44px;
   height: 44px;

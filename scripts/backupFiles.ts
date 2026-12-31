@@ -3,14 +3,14 @@ import { toFamily, type TreeRows } from '../src/trees/store.ts'
 import { readTree, treeFileName, writeTree } from '../src/trees/treeFile.ts'
 
 /** What a backup holds. Invites are left out: their ids open trees, and they soon run out. */
-export const BACKED_UP = ['accounts', 'trees', 'tree_members', 'people', 'partnerships', 'parent_links', 'stories'] as const
+export const BACKED_UP = ['accounts', 'trees', 'tree_members', 'tree_selves', 'people', 'partnerships', 'parent_links', 'stories'] as const
 
 type Row = Record<string, unknown>
 export type Rows = Record<(typeof BACKED_UP)[number], Row[]>
 
 /** One statement, so that everything is from the same moment. In the order the app reads rows in. */
 export const BACKUP_QUERY = `select json_build_object(${BACKED_UP.map(
-  (table) => `'${table}', (select coalesce(json_agg(to_json(t) order by ${table === 'accounts' ? 'requested_at, user_id' : table === 'tree_members' ? 'tree_id, user_id' : 'created_at, id'}), '[]') from public.${table} t)`,
+  (table) => `'${table}', (select coalesce(json_agg(to_json(t) order by ${table === 'accounts' ? 'requested_at, user_id' : table === 'tree_members' || table === 'tree_selves' ? 'tree_id, user_id' : 'created_at, id'}), '[]') from public.${table} t)`,
 ).join(', ')}) as backup`
 
 /** Whether the app would bring back all of a tree from its file. */

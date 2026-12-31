@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { PersonDetails } from '../../src/family/types.ts'
 import {
   addLinks, addPerson, addStory, ConflictError, createTree, createTreeFrom, deleteStory, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
-  savePartnership, savePerson, saveStory, treeMessage,
+  savePartnership, savePerson, saveSelf, saveStory, treeMessage,
 } from '../../src/trees/store.ts'
 import { acceptInvite, createInvite, deleteInvite, listInvites, listMembers, lookAtInvite, removeMember, setMemberRole, shareTree } from '../../src/trees/sharing.ts'
 import { readTree, writeTree } from '../../src/trees/treeFile.ts'
@@ -141,6 +141,14 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     await expect(shareTree(viewer.db, tree, owner.email, 'editor')).rejects.toMatchObject({ code: '42501' })
     await removeMember(viewer.db, tree, viewer.id)
     expect(await loadTree(viewer.db, tree, viewer.id)).toBeUndefined()
+  })
+
+  it('remembers who someone is in a tree', async () => {
+    const id = await add('Me')
+    await saveSelf(owner.db, tree, id)
+    expect([(await load()).selfId, (await load(viewer)).selfId]).toEqual([id, undefined])
+    await saveSelf(owner.db, tree, undefined)
+    expect((await load()).selfId).toBeUndefined()
   })
 
   it('lets people join with a link until it is cancelled', async () => {
