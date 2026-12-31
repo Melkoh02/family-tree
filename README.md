@@ -36,6 +36,12 @@ When adding a table, turn on row level security, add the "Only approved accounts
 
 A downloaded tree is a JSON file, written and checked by `src/trees/treeFile.ts`. When people or links get a new field, add it there too, or it is lost from downloads. Supabase's free plan has no backups, so these files are the only copies.
 
+## Ways to see a family
+
+`src/views` holds the list, timeline, fan and web. What they show is worked out in `src/family`, without any drawing: `groups.ts`, `history.ts`, `ancestors.ts`, `relationship.ts`, `upcoming.ts` and `ages.ts`. Only `webLayout.ts` decides on places, with `d3-force`. `TreeWorkspace.tsx` switches between the views and keeps the chosen person open beside each of them.
+
+`src/tree/PrintedTree.tsx` puts the whole tree on one landscape page for printing or saving as a PDF.
+
 ## Deploying
 
 Pushing to `main` checks, builds and deploys the app to GitHub Pages. The two settings from `.env.example` have to exist as repository variables. Migrations are applied separately: `npx supabase@3.8.0 db push --remote`.
