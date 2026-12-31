@@ -2,7 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Dialog } from '../ui/Dialog.tsx'
 import { useSave } from '../ui/useSave.ts'
-import { listMembers, type Member, MEMBER_ROLES, type MemberRole, removeMember, setMemberRole, shareTree } from './sharing.ts'
+import { InviteLinks } from './InviteLinks.tsx'
+import { type Invite, listInvites, listMembers, type Member, MEMBER_ROLES, type MemberRole, removeMember, setMemberRole, shareTree } from './sharing.ts'
 import { treeMessage } from './store.ts'
 
 interface ShareDialogProps {
@@ -18,10 +19,18 @@ interface ShareDialogProps {
 export function ShareDialog({ db, treeId, treeName, suggestions, onClose }: ShareDialogProps) {
   const id = useId()
   const [members, setMembers] = useState<Member[]>()
+  const [invites, setInvites] = useState<Invite[]>([])
   const [done, setDone] = useState('')
   const { save, isSaving, problem, setProblem } = useSave(treeMessage)
 
-  const load = useCallback(() => listMembers(db, treeId).then(setMembers), [db, treeId])
+  const load = useCallback(
+    () =>
+      Promise.all([listMembers(db, treeId), listInvites(db, treeId)]).then(([nextMembers, nextInvites]) => {
+        setMembers(nextMembers)
+        setInvites(nextInvites)
+      }),
+    [db, treeId],
+  )
   useEffect(() => void load().catch((error: unknown) => setProblem(treeMessage(error))), [load, setProblem])
 
   const change = (action: () => Promise<string>) => {
@@ -101,7 +110,7 @@ export function ShareDialog({ db, treeId, treeName, suggestions, onClose }: Shar
                     onClick={() =>
                       void change(async () => {
                         await removeMember(db, treeId, member.userId)
-                        return `${nameOf(member)} can’t see this tree any more.`
+                        return `${nameOf(member)} can’t see this tree any more.${invites.length > 0 ? ' They could join again with a link they have, so cancel it below if they shouldn’t.' : ''}`
                       })
                     }
                   >
@@ -111,6 +120,7 @@ export function ShareDialog({ db, treeId, treeName, suggestions, onClose }: Shar
               ))}
             </ul>
           )}
+          <InviteLinks db={db} treeId={treeId} invites={invites} change={change} />
           <p className="hint">People who can edit may add, change and remove anyone in the tree. Only you can share, rename or delete it.</p>
         </div>
         <footer className="dialog-footer">

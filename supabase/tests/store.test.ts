@@ -7,7 +7,7 @@ import {
   addLinks, addPerson, addStory, ConflictError, createTree, createTreeFrom, deleteStory, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
   savePartnership, savePerson, saveStory, treeMessage,
 } from '../../src/trees/store.ts'
-import { listMembers, removeMember, setMemberRole, shareTree } from '../../src/trees/sharing.ts'
+import { acceptInvite, createInvite, deleteInvite, listInvites, listMembers, lookAtInvite, removeMember, setMemberRole, shareTree } from '../../src/trees/sharing.ts'
 import { readTree, writeTree } from '../../src/trees/treeFile.ts'
 import { samples } from '../../src/family/samples/index.ts'
 import { databaseUrl } from './database.ts'
@@ -141,6 +141,20 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     await expect(shareTree(viewer.db, tree, owner.email, 'editor')).rejects.toMatchObject({ code: '42501' })
     await removeMember(viewer.db, tree, viewer.id)
     expect(await loadTree(viewer.db, tree, viewer.id)).toBeUndefined()
+  })
+
+  it('lets people join with a link until it is cancelled', async () => {
+    const shared = await createTree(owner.db, 'Joinable')
+    await createInvite(owner.db, shared, 'viewer')
+    const [invite] = await listInvites(owner.db, shared)
+    expect(await listInvites(viewer.db, shared)).toEqual([])
+    expect(await lookAtInvite(viewer.db, invite.id)).toEqual({ treeName: 'Joinable', invitedBy: '', role: 'viewer' })
+    expect(await acceptInvite(viewer.db, invite.id)).toBe(shared)
+    expect((await loadTree(viewer.db, shared, viewer.id))!.role).toBe('viewer')
+    await deleteInvite(owner.db, invite.id)
+    expect(await lookAtInvite(viewer.db, invite.id)).toBeUndefined()
+    expect(await acceptInvite(viewer.db, invite.id)).toBeNull()
+    await deleteTree(owner.db, shared)
   })
 
   it('brings back a downloaded tree, in the same order', async () => {
