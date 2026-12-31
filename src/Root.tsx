@@ -17,6 +17,7 @@ import { SamplesPage } from './SamplesPage.tsx'
 import { InvitePage } from './trees/InvitePage.tsx'
 import { TreePage } from './trees/TreePage.tsx'
 import { TreesPage } from './trees/TreesPage.tsx'
+import { useInstall } from './ui/useInstall.ts'
 import { comparisonInRoute, inviteInRoute, treeInRoute, useRoute } from './ui/useRoute.ts'
 
 /** Decides which page to show from the address and whether someone is signed in. */
@@ -43,6 +44,7 @@ function SignedIn({ db, user, route }: { db: SupabaseClient; user: Session['user
   const { accounts, hasFailed, reload } = useAccounts(db, user.id)
   const isApproved = accounts?.find(({ userId }) => userId === user.id)?.status === 'approved'
   const compared = useComparisons(db, isApproved, route)
+  const install = useInstall()
   if (!accounts && !hasFailed) return <p className="opening" role="status">Opening Kin…</p>
 
   const own = accounts?.find(({ userId }) => userId === user.id)
@@ -84,6 +86,7 @@ function SignedIn({ db, user, route }: { db: SupabaseClient; user: Session['user
       <a href="#compare">Compare trees{toAnswer > 0 && ` (${toAnswer} to answer)`}</a>
       <a href="#password">Change password</a>
       {own.isAdmin && <a href="#accounts">Accounts{waiting > 0 && ` (${waiting} waiting)`}</a>}
+      {install && <button type="button" className="link-button" onClick={install}>Install Kin</button>}
     </div>
   )
   return <TreesPage db={db} userId={user.id} navigation={<>{links}{account}</>} />
