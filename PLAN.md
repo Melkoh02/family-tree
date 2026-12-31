@@ -1,6 +1,6 @@
 # Kin: plan
 
-Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2). Creating trees and adding, editing, linking and removing people built (milestone 3, except the phone tree below), 30 December 2026. List, timeline, fan and web views, a relationship finder and the dates page built, 31 December 2026. Named Kin, and will live at `kin.melkoh.dev`.
+Status: tree trial built (milestone 1). Database, access rules, sign-up and sign-in built (milestone 2). Creating trees and adding, editing, linking and removing people built (milestone 3), 30 December 2026. The phone tree, list, timeline, fan and web views, a relationship finder and the dates page built, 31 December 2026. Named Kin, and will live at `kin.melkoh.dev`.
 
 Designs of the views: https://claude.ai/artifact/3WkuEWENsUCityykRE28d5
 
@@ -99,7 +99,7 @@ Users enter details about relatives who never signed up, including children. Thi
 | List, timeline, fan, web | Tabs above the tree | The timeline is a list of events and the fan a list of ancestors |
 | Sharing | Members, invites, public link preview | Stacked |
 
-The person's page became a panel beside the tree, or below it on a phone. Phones still show the same tree as desktops instead of one person at a time.
+The person's page became a panel beside the tree, or below it on a phone. Phones show one person at a time with their closest family, and the whole tree when asked for it.
 
 ## Build order
 
