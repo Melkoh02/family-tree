@@ -961,3 +961,92 @@
     flex: none;
   }
 }
+
+/* Dates */
+
+.view > .hint,
+.dates-unknown {
+  margin: 10px 0 0;
+}
+
+.dates-unknown {
+  color: var(--ink-soft);
+}
+
+.occasions {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule-strong);
+  list-style: none;
+}
+
+.occasions li {
+  display: grid;
+  grid-template-columns: 92px 104px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 68px;
+  padding: 6px 0;
+  border-bottom: 1px solid #d3bf9f;
+}
+
+.occasion-day {
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.occasion-day strong {
+  display: block;
+  color: var(--accent);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.occasion-text {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.occasion-when {
+  color: var(--ink-soft);
+}
+
+.occasions li[data-today] :is(.occasion-text, .occasion-when) {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@container workspace (max-width: 560px) {
+  .occasions li {
+    grid-template-columns: 78px auto minmax(0, 1fr);
+    gap: 0 12px;
+  }
+
+  .occasion-text {
+    align-self: end;
+  }
+
+  .occasion-when {
+    grid-column: 3;
+    align-self: start;
+    font-size: 15px;
+  }
+
+  .occasions li > :nth-child(-n + 2) {
+    grid-row: span 2;
+  }
+}
+
+@media (max-width: 760px) {
+  .tree-actions {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tree-actions button {
+    flex: none;
+  }
+}
