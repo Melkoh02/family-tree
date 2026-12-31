@@ -40,12 +40,12 @@ export function TreesPage({ db, userId, navigation }: { db: SupabaseClient; user
         {!trees && !loadProblem && <p role="status">Opening your trees…</p>}
         {trees && trees.length > 0 && (
           <ul className="tree-list">
-            {trees.map(({ id, name, role, peopleCount }) => (
+            {trees.map(({ id, name, role, peopleCount, isLimited }) => (
               <li key={id}>
                 <a href={treeLink(id)}>
                   <strong>{name}</strong>
-                  <span>{peopleCount} {peopleCount === 1 ? 'person' : 'people'}</span>
-                  {ROLE_NOTES[role] && <span>{ROLE_NOTES[role]}</span>}
+                  {!isLimited && <span>{peopleCount} {peopleCount === 1 ? 'person' : 'people'}</span>}
+                  {ROLE_NOTES[role] && <span>{ROLE_NOTES[role]}{isLimited && ', some of it left out'}</span>}
                 </a>
               </li>
             ))}

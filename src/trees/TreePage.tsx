@@ -6,6 +6,7 @@ import type { Story } from '../family/types.ts'
 import { AddRelativeDialog } from '../person/AddRelativeDialog.tsx'
 import { type FamilyLink, LinkDialog } from '../person/LinkDialog.tsx'
 import { PersonDialog } from '../person/PersonDialog.tsx'
+import { SelfDialog } from '../person/SelfDialog.tsx'
 import { StoryDialog } from '../person/StoryDialog.tsx'
 import type { Step } from '../ui/step.ts'
 import { FormDialog } from '../ui/FormDialog.tsx'
@@ -17,14 +18,14 @@ import { removeMember } from './sharing.ts'
 import { ShareDialog } from './ShareDialog.tsx'
 import {
   addLinks, addPerson, addStory, ConflictError, deleteParentLink, deletePartnership, deleteStory, deleteTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
-  savePartnership, savePerson, saveStory, treeMessage,
+  savePartnership, savePerson, saveSelf, saveStory, treeMessage,
 } from './store.ts'
 import { downloadTree } from './treeFile.ts'
 import { TreeSettingsDialog } from './TreeSettingsDialog.tsx'
 import { useTree } from './useTree.ts'
 import './trees.css'
 
-type Open = 'first' | 'edit' | 'avatar' | 'relative' | 'parent' | 'removed' | 'settings' | 'share' | 'leave' | { story: Story | undefined } | FamilyLink
+type Open = 'first' | 'edit' | 'avatar' | 'relative' | 'parent' | 'removed' | 'settings' | 'share' | 'leave' | 'self' | { story: Story | undefined } | FamilyLink
 
 interface TreePageProps {
   db: SupabaseClient
@@ -61,7 +62,7 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
       </div>
     )
 
-  const { family, role, removed } = tree
+  const { family, role, removed, selfId } = tree
   const canEdit = role !== 'viewer'
   const selected = family.people.find(({ id }) => id === selectedId)
   const close = () => setOpen(undefined)
@@ -124,6 +125,7 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
     <>
       <TreeWorkspace
         family={family}
+        selfId={selfId}
         selectedId={selectedId}
         onSelect={setSelectedId}
         navigation={navigation}
@@ -139,6 +141,8 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
         onStory={canEdit ? (story) => setOpen({ story }) : undefined}
         treeActions={
           <>
+            {tree.isLimited && <span className="hint tree-note">Some people or details are left out</span>}
+            {family.people.length > 0 && !family.people.some(({ id }) => id === selfId) && <button type="button" className="link-button" onClick={() => setOpen('self')}>Which one is you?</button>}
             {removed.length > 0 && <button type="button" className="link-button" onClick={() => setOpen('removed')}>Removed people ({removed.length})</button>}
             {family.people.length > 0 && <button type="button" className="link-button" onClick={() => downloadTree(family)}>Download</button>}
             {role === 'owner' ? (
@@ -151,15 +155,22 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
             )}
           </>
         }
-        personActions={() =>
-          canEdit && (
-            <>
-              <button type="button" className="button button-primary" onClick={() => setOpen('relative')}>Add relative</button>
-              <button type="button" className="button" onClick={() => setOpen('edit')}>Edit</button>
-              <button type="button" className="link-button" onClick={() => setOpen('avatar')}>{selected?.avatar ? 'Change avatar' : 'Choose avatar'}</button>
-            </>
-          )
-        }
+        personActions={(person) => (
+          <>
+            {canEdit && (
+              <>
+                <button type="button" className="button button-primary" onClick={() => setOpen('relative')}>Add relative</button>
+                <button type="button" className="button" onClick={() => setOpen('edit')}>Edit</button>
+                <button type="button" className="link-button" onClick={() => setOpen('avatar')}>{selected?.avatar ? 'Change avatar' : 'Choose avatar'}</button>
+              </>
+            )}
+            {person.id === selfId ? (
+              <button type="button" className="link-button" onClick={() => setOpen('self')}>Not you?</button>
+            ) : (
+              <button type="button" className="link-button" onClick={() => void change(() => saveSelf(db, treeId, person.id)).catch((error: unknown) => setNotice({ text: treeMessage(error) }))}>This is me</button>
+            )}
+          </>
+        )}
         empty={
           <div className="empty-tree">
             {canEdit ? (
@@ -266,8 +277,9 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
           onDelete={(link) => change(() => ('partnership' in link ? deletePartnership(db, link.partnership.id) : deleteParentLink(db, link.parentLink.id!)))}
         />
       )}
+      {open === 'self' && <SelfDialog people={family.people} selfId={selfId} onClose={close} onSave={(id) => change(() => saveSelf(db, treeId, id))} />}
       {open === 'removed' && <RemovedPeopleDialog people={removed} onClose={close} onRestore={(id) => change(() => restorePerson(db, id))} />}
-      {open === 'share' && <ShareDialog db={db} treeId={treeId} treeName={family.name} suggestions={knownEmails} onClose={close} />}
+      {open === 'share' && <ShareDialog db={db} treeId={treeId} family={family} suggestions={knownEmails} onClose={close} />}
       {open === 'leave' && (
         <FormDialog
           title={`Leave ${family.name}?`}

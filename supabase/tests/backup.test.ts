@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
-import { BACKED_UP, BACKUP_QUERY, backupFiles, type Rows } from '../../scripts/backupFiles.ts'
+import { BACKED_UP, backupFiles, backupQuery, type Rows } from '../../scripts/backupFiles.ts'
 import { readTree } from '../../src/trees/treeFile.ts'
 import { type Database, openDatabase } from './database.ts'
 import { createFamily } from './family.ts'
@@ -22,7 +22,7 @@ it('makes a file of each tree that the app can bring back', async () => {
   const [first, second] = [await createFamily(db), await createFamily(db)]
   await db.sql(`update people set given_name = 'Zoë “Z”', birth_year = 1950, birth_month = 2 where id = (select id from people where tree_id = $1 order by created_at, id limit 1)`, [first.tree])
   await db.sql(`update people set removed_at = now() where id = (select id from people where tree_id = $1 order by created_at, id limit 1)`, [second.tree])
-  const [{ backup }] = await db.sql<{ backup: Rows }>(BACKUP_QUERY)
+  const [{ backup }] = await db.sql<{ backup: Rows }>(backupQuery([...BACKED_UP]))
   const { files, refused } = backupFiles(backup, new Date('2027-01-02T03:04:05Z'))
 
   // Other tests can leave trees in a real database. These two have the same name.
@@ -40,7 +40,7 @@ it('makes a file of each tree that the app can bring back', async () => {
 it('still saves the other trees when the app would refuse one', async () => {
   const { tree } = await createFamily(db)
   await db.sql(`update people set avatar = '{"sex": "other"}' where tree_id = $1`, [tree])
-  const [{ backup }] = await db.sql<{ backup: Rows }>(BACKUP_QUERY)
+  const [{ backup }] = await db.sql<{ backup: Rows }>(backupQuery([...BACKED_UP]))
   const { files, refused } = backupFiles(backup, new Date('2027-01-02T03:04:05Z'))
   expect(refused).toContain('Tree of owner 2027-01-02.json')
   expect(refused).not.toContain('Tree of stranger 2027-01-02.json')
@@ -50,4 +50,11 @@ it('still saves the other trees when the app would refuse one', async () => {
 
 it('fails rather than leaving something out', () => {
   expect(() => backupFiles({ trees: [] } as unknown as Rows)).toThrow('no accounts')
+})
+
+it('works while a newer table is not in the database yet', async () => {
+  const query = backupQuery(BACKED_UP.filter((table) => table !== 'matches'))
+  expect(query).not.toContain('public.matches')
+  const [{ backup }] = await db.sql<{ backup: Rows }>(query)
+  expect(() => backupFiles(backup)).not.toThrow()
 })

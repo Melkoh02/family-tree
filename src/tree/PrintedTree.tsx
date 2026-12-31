@@ -29,7 +29,7 @@ export function PrintedTree({ title, layout, onDone }: { title: string; layout: 
           {layout.labels.map(({ x, y, text, unionId, isBetweenPartners }) => (
             <span key={`${unionId}-${x}-${y}`} className="line-label" data-narrow={isBetweenPartners || undefined} style={{ left: x, top: y }}>{text}</span>
           ))}
-          {layout.people.map((placed) => <PersonCard key={placed.person.id} placed={placed} isSelected={false} onSelect={() => {}} />)}
+          {layout.people.map((placed) => <PersonCard key={placed.person.id} placed={placed} isSelected={false} isYou={false} onSelect={() => {}} />)}
         </div>
       </div>
     </div>,

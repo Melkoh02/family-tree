@@ -38,7 +38,7 @@ export function InvitePage({ db, inviteId, email, isApproved }: InvitePageProps)
     <AccountPage title={invite ? `Join ${invite.treeName}` : invite === null ? 'This link doesn’t work' : 'You’re invited'}>
       {invite && (
         <>
-          <p>{invite.invitedBy || 'Someone'} invited you to this family tree. You can {invite.role === 'editor' ? 'see it and change it' : 'see everyone in it'}.</p>
+          <p>{invite.invitedBy || 'Someone'} invited you to this family tree. You can {invite.role === 'editor' ? 'see it and change it' : invite.isLimited ? 'see the part they chose to share' : 'see everyone in it'}.</p>
           {!isApproved && <p className="hint">Your account still has to be approved. The tree opens as soon as that’s done.</p>}
           <button type="button" className="button button-primary" aria-disabled={isSaving} onClick={() => void join()}>{isSaving ? 'One moment…' : 'Join this tree'}</button>
         </>

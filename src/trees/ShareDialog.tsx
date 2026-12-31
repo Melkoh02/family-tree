@@ -1,25 +1,33 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useId, useState } from 'react'
+import type { Family } from '../family/types.ts'
 import { Dialog } from '../ui/Dialog.tsx'
 import { useSave } from '../ui/useSave.ts'
+import { type Access, AccessFields } from './AccessFields.tsx'
 import { InviteLinks } from './InviteLinks.tsx'
-import { type Invite, listInvites, listMembers, type Member, MEMBER_ROLES, type MemberRole, removeMember, setMemberRole, shareTree } from './sharing.ts'
+import { describeLimits } from './limits.ts'
+import { createInvite, type Invite, listInvites, listMembers, type Member, removeMember, setMemberAccess, shareTree } from './sharing.ts'
 import { treeMessage } from './store.ts'
 
 interface ShareDialogProps {
   db: SupabaseClient
   treeId: string
-  treeName: string
+  family: Family
   /** Addresses to offer while typing. */
   suggestions: string[]
   onClose: () => void
 }
 
-/** Where an owner decides who else sees or changes a tree. Every change is saved at once. */
-export function ShareDialog({ db, treeId, treeName, suggestions, onClose }: ShareDialogProps) {
+const INCOMPLETE = 'Choose who to share first.'
+
+/** Where an owner decides who else sees or changes a tree, and how much of it. Every change is saved at once. */
+export function ShareDialog({ db, treeId, family, suggestions, onClose }: ShareDialogProps) {
   const id = useId()
   const [members, setMembers] = useState<Member[]>()
   const [invites, setInvites] = useState<Invite[]>([])
+  const [access, setAccess] = useState<Access | undefined>({ role: 'viewer' })
+  /** Whose access is being changed, and to what. */
+  const [changing, setChanging] = useState<{ userId: string; access: Access | undefined }>()
   const [done, setDone] = useState('')
   const { save, isSaving, problem, setProblem } = useSave(treeMessage)
 
@@ -46,19 +54,20 @@ export function ShareDialog({ db, treeId, treeName, suggestions, onClose }: Shar
   return (
     <Dialog labelledBy={`${id}-title`} onClose={onClose}>
       <div className="form-dialog">
-        <h2 id={`${id}-title`}>Share {treeName}</h2>
+        <h2 id={`${id}-title`}>Share {family.name}</h2>
         <div className="dialog-body" tabIndex={-1}>
+          <AccessFields family={family} access={{ role: 'viewer' }} onChange={setAccess} />
           <form
             className="share-form"
             noValidate
             onSubmit={(event) => {
               event.preventDefault()
               const form = event.currentTarget
-              const values = new FormData(form)
-              const email = String(values.get('email')).trim()
+              const email = String(new FormData(form).get('email')).trim()
+              if (!access) return setProblem(INCOMPLETE)
               if (!email) return setProblem('Type the email they signed up with.')
               void change(async () => {
-                const name = await shareTree(db, treeId, email, values.get('role') as MemberRole)
+                const name = await shareTree(db, treeId, email, access.role, access.limits)
                 form.reset()
                 return `Shared with ${name}. Let them know, as Kin doesn’t send a message.`
               })
@@ -71,14 +80,24 @@ export function ShareDialog({ db, treeId, treeName, suggestions, onClose }: Shar
             <datalist id={`${id}-emails`}>
               {suggestions.filter((email) => !members?.some((member) => member.email === email)).map((email) => <option key={email} value={email} />)}
             </datalist>
-            <label className="field">
-              They
-              <select name="role" defaultValue="viewer">
-                {MEMBER_ROLES.map((role) => <option key={role.id} value={role.id}>{role.label}</option>)}
-              </select>
-            </label>
             <button type="submit" className="button button-primary" aria-disabled={isSaving}>{isSaving ? 'Saving…' : 'Share'}</button>
           </form>
+          <div className="share-link">
+            <span>Or send it yourself:</span>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                if (!access) return setProblem(INCOMPLETE)
+                void change(async () => {
+                  await createInvite(db, treeId, access.role, access.limits)
+                  return 'The link is ready below. It works for 14 days.'
+                })
+              }}
+            >
+              Create link
+            </button>
+          </div>
           <p role="status" className="share-result">{done}</p>
 
           {members?.length === 0 && <p className="hint">Only you can see this tree.</p>}
@@ -89,20 +108,17 @@ export function ShareDialog({ db, treeId, treeName, suggestions, onClose }: Shar
                   <div>
                     <strong>{nameOf(member)}</strong>
                     {member.name && <span>{member.email}</span>}
+                    <span>{member.role === 'editor' ? 'Can edit everything' : describeLimits(member.limits)}</span>
                   </div>
-                  <select
-                    aria-label={`What ${nameOf(member)} can do`}
-                    value={member.role}
-                    onChange={(event) => {
-                      const role = event.target.value as MemberRole
-                      void change(async () => {
-                        await setMemberRole(db, treeId, member.userId, role)
-                        return `${nameOf(member)} can ${role === 'editor' ? 'edit' : 'only view'} this tree now.`
-                      })
-                    }}
+                  <button
+                    type="button"
+                    className="link-button"
+                    aria-label={`Change what ${nameOf(member)} can do and see`}
+                    aria-expanded={changing?.userId === member.userId}
+                    onClick={() => setChanging(changing?.userId === member.userId ? undefined : { userId: member.userId, access: member })}
                   >
-                    {MEMBER_ROLES.map((role) => <option key={role.id} value={role.id}>{role.label}</option>)}
-                  </select>
+                    Change
+                  </button>
                   <button
                     type="button"
                     className="link-button"
@@ -116,11 +132,32 @@ export function ShareDialog({ db, treeId, treeName, suggestions, onClose }: Shar
                   >
                     Remove
                   </button>
+                  {changing?.userId === member.userId && (
+                    <div className="member-access">
+                      <AccessFields family={family} access={member} onChange={(next) => setChanging({ userId: member.userId, access: next })} />
+                      <button
+                        type="button"
+                        className="button button-primary"
+                        onClick={() => {
+                          const next = changing.access
+                          if (!next) return setProblem(INCOMPLETE)
+                          void change(async () => {
+                            await setMemberAccess(db, treeId, member.userId, next.role, next.limits)
+                            setChanging(undefined)
+                            return `Saved what ${nameOf(member)} can do and see.`
+                          })
+                        }}
+                      >
+                        Save
+                      </button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
           )}
-          <InviteLinks db={db} treeId={treeId} invites={invites} change={change} />
+          {invites.length > 0 && <InviteLinks db={db} invites={invites} change={change} />}
+          <p className="hint">Only want to know if someone has the same relatives? <a href="#compare">Compare trees</a> without showing them yours.</p>
           <p className="hint">People who can edit may add, change and remove anyone in the tree. Only you can share, rename or delete it.</p>
         </div>
         <footer className="dialog-footer">

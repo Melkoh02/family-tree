@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Avatar } from '../avatar/avatar.ts'
 import type { Precision } from '../family/dates.ts'
 import type { Family, ParentKind, ParentLink, Partnership, Person, PersonDetails, Story, StoryDetails } from '../family/types.ts'
+import type { ShareLimits } from './limits.ts'
 
 export type Role = 'owner' | 'editor' | 'viewer'
 
@@ -9,13 +10,19 @@ export interface TreeSummary {
   id: string
   name: string
   role: Role
+  /** Some people or details are left out, so the count is not known. */
+  isLimited: boolean
   peopleCount: number
 }
 
 export interface Tree {
   id: string
   role: Role
+  /** The owner left some people or details out. */
+  isLimited: boolean
   family: Family
+  /** Who the person using the app is in it, if they said so. */
+  selfId?: string
   /** People who can still be brought back. */
   removed: Person[]
 }
@@ -177,17 +184,19 @@ export async function changeOne(request: PromiseLike<Result<unknown[] | null>>):
   if ((await unwrap(request))?.length !== 1) throw new Error('Nothing was changed')
 }
 
-const TREE_COLUMNS = 'id, name, owner_id, tree_members (user_id, role)'
+const TREE_COLUMNS = 'id, name, owner_id, tree_members (user_id, role, limits)'
 
 interface TreeRow {
   id: string
   name: string
   owner_id: string
-  tree_members: { user_id: string; role: 'editor' | 'viewer' }[]
+  tree_members: { user_id: string; role: 'editor' | 'viewer'; limits: ShareLimits | null }[]
 }
 
 const roleIn = (tree: TreeRow, userId: string): Role =>
   tree.owner_id === userId ? 'owner' : (tree.tree_members.find((member) => member.user_id === userId)?.role ?? 'viewer')
+
+const isLimitedFor = (tree: TreeRow, userId: string) => !!tree.tree_members.find((member) => member.user_id === userId)?.limits
 
 export async function listTrees(db: SupabaseClient, userId: string): Promise<TreeSummary[]> {
   const rows = await unwrap(db.from('trees').select(`${TREE_COLUMNS}, people (count)`).is('people.removed_at', null).order('created_at'))
@@ -195,6 +204,7 @@ export async function listTrees(db: SupabaseClient, userId: string): Promise<Tre
     id: tree.id,
     name: tree.name,
     role: roleIn(tree, userId),
+    isLimited: isLimitedFor(tree, userId),
     peopleCount: tree.people[0]?.count ?? 0,
   }))
 }
@@ -224,23 +234,38 @@ export function toFamily(name: string, { people, partnerships, parentLinks, stor
 
 /** A tree and everyone in it, or undefined if it does not exist or is not shared with this user. */
 export async function loadTree(db: SupabaseClient, treeId: string, userId: string): Promise<Tree | undefined> {
-  const [tree, people, partnerships, parentLinks, stories] = await Promise.all([
+  const [tree, people, partnerships, parentLinks, stories, selves] = await Promise.all([
     unwrap(db.from('trees').select(TREE_COLUMNS).eq('id', treeId).maybeSingle()),
     loadRows<PersonRow>(db, 'people', treeId),
     loadRows<PartnershipRow>(db, 'partnerships', treeId),
     loadRows<ParentLinkRow>(db, 'parent_links', treeId),
     loadRows<StoryRow>(db, 'stories', treeId),
+    unwrap(db.from('tree_selves').select('person_id').eq('tree_id', treeId)),
   ])
   if (!tree) return undefined
   const row = tree as unknown as TreeRow
+  const isLimited = isLimitedFor(row, userId)
+  let rows: TreeRows = { people, partnerships, parentLinks, stories }
+  if (isLimited) {
+    // The tables gave nothing. This has what the owner left in.
+    const limited = (await unwrap(db.rpc('open_limited_tree', { tree: treeId }))) as (Omit<TreeRows, 'parentLinks'> & { parent_links: ParentLinkRow[] }) | null
+    // Lifted in between, so the tables have it now.
+    if (!limited) return loadTree(db, treeId, userId)
+    rows = { ...limited, parentLinks: limited.parent_links }
+  }
 
   return {
     id: row.id,
     role: roleIn(row, userId),
-    family: toFamily(row.name, { people, partnerships, parentLinks, stories }),
+    isLimited,
+    selfId: selves?.[0]?.person_id,
+    family: toFamily(row.name, rows),
     removed: people.filter(({ removed_at: removedAt }) => removedAt).map(toPerson),
   }
 }
+
+/** Remembers who the person using the app is in a tree, or that they aren't in it. */
+export const saveSelf = (db: SupabaseClient, treeId: string, personId: string | undefined) => unwrap(db.rpc('set_self', { tree: treeId, person: personId ?? null }))
 
 export async function createTree(db: SupabaseClient, name: string): Promise<string> {
   return (await unwrap(db.from('trees').insert({ name }).select('id').single()))!.id
@@ -352,6 +377,9 @@ export function treeMessage(error: unknown): string {
   if (error instanceof TreeProblem) return error.message
   const { code, message = '' } = (error ?? {}) as { code?: string; message?: string }
   if (message.includes('own ancestor')) return 'That would make someone their own ancestor. Check who is the parent and who is the child.'
+  if (message.includes('compared too often')) return 'You compared these trees many times today. Try again tomorrow.'
+  if (message.includes('more than 1500 people')) return 'Kin can only compare trees of up to 1500 people.'
+  if (message.includes('links are still waiting')) return 'You have many links that nobody opened yet. Cancel some first.'
   if (code === '23505') return 'They are already linked that way.'
   if (code === '42501') return 'You can’t change this tree.'
   if (/failed to fetch|networkerror|load failed/i.test(message)) return 'We can’t reach the server. Check your connection and try again.'

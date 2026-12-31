@@ -38,7 +38,7 @@ describe('every table', () => {
         has_table_privilege('anon', oid, 'select, insert, update, delete, truncate, references, trigger')
           or has_any_column_privilege('anon', oid, 'select, insert, update, references') as open
       from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p', 'v', 'm', 'f')`)
-    expect(tables.map(({ name }) => name).sort()).toEqual([...TABLES, 'accounts', 'invites'].sort())
+    expect(tables.map(({ name }) => name).sort()).toEqual([...TABLES, 'accounts', 'invites', 'tree_selves', 'comparisons', 'matches'].sort())
     for (const table of tables) expect(table).toMatchObject({ secured: true, open: false })
   })
 
