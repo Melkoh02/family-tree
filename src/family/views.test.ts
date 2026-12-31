@@ -4,6 +4,7 @@ import { groupPeople } from './groups.ts'
 import { historyOf, livesOf } from './history.ts'
 import { halvorsen } from './samples/halvorsen.ts'
 import { samples } from './samples/index.ts'
+import { storiesOf } from './stories.ts'
 import type { Family } from './types.ts'
 import { describeFamily, joinNames } from './words.ts'
 
@@ -88,5 +89,19 @@ describe('historyOf', () => {
     const texts = (year: number) => events.filter((event) => event.year === year).map(({ text }) => text)
     expect([texts(1994), texts(1997), texts(2006), texts(2009)]).toEqual([['Paul and Ingrid divorce'], ['Ingrid and Daniel marry'], ['Leo joins the family'], ['Emil dies, aged about 74']])
     expect(events.map(({ year }) => year)).toEqual(events.map(({ year }) => year).sort((a, b) => a - b))
+  })
+})
+
+describe('stories', () => {
+  it('are in order for each person, with undated ones last', () => {
+    expect(storiesOf(halvorsen, 'ruth').map(({ title }) => title)).toEqual(['The night ferry', 'The summer everyone came', 'How to make Ruth’s waffles'])
+    expect(storiesOf(halvorsen, 'noor')).toEqual([])
+  })
+
+  it('are part of the history, unless everyone in them was removed', () => {
+    const titles = (family: Family) => historyOf(family).filter(({ id }) => id.startsWith('story')).map(({ year, text }) => [year, text])
+    expect(titles(halvorsen)).toEqual([[1961, 'The night ferry'], [1988, 'First day at the clinic'], [2012, 'The summer everyone came']])
+    const alone: Family = { ...halvorsen, people: halvorsen.people.filter(({ id }) => id === 'ingrid'), partnerships: [], parentLinks: [] }
+    expect(titles(alone)).toEqual([[1988, 'First day at the clinic'], [2012, 'The summer everyone came']])
   })
 })

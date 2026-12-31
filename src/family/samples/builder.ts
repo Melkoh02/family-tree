@@ -1,5 +1,5 @@
 import { ageFromYears, type Avatar, type AvatarSex } from '../../avatar/avatar.ts'
-import type { Family, ParentKind, Partnership, Person } from '../types.ts'
+import type { Family, ParentKind, Partnership, Person, Story } from '../types.ts'
 import { randomAvatar } from './avatars.ts'
 import { createRandom } from './random.ts'
 
@@ -47,6 +47,10 @@ export function createFamily(name: string, seed = 1) {
     /** The day a couple's partnership started. */
     wedding(a: string, b: string, startMonth: number, startDay: number) {
       Object.assign(family.partnerships.find(({ id }) => id === `${a}+${b}`)!, { startMonth, startDay })
+      return builder
+    },
+    story(title: string, personIds: string[], details: Partial<Story> = {}) {
+      family.stories = [...(family.stories ?? []), { id: `story-${(family.stories?.length ?? 0) + 1}`, title, personIds, body: '', place: '', ...details }]
       return builder
     },
     children(parents: string[], children: string[], kind: ParentKind = 'birth', startYear?: number) {

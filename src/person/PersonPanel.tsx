@@ -3,9 +3,10 @@ import { PersonPortrait } from '../avatar/PersonPortrait.tsx'
 import { formatDate } from '../family/dates.ts'
 import { fullName, lifeYears } from '../family/people.ts'
 import { relativesOf } from '../family/relatives.ts'
-import type { Family, Person } from '../family/types.ts'
+import type { Family, Person, Story } from '../family/types.ts'
 import type { FamilyLink } from './LinkDialog.tsx'
 import { KIND_NOTES, partnershipNote } from './notes.ts'
+import { Stories } from './Stories.tsx'
 import './person.css'
 
 interface PersonPanelProps {
@@ -16,11 +17,13 @@ interface PersonPanelProps {
   onSelect: (id: string) => void
   /** Left out when the family can't be changed. */
   onChangeLink?: (link: FamilyLink) => void
+  /** Opens a story to change it, or a new one when left empty. */
+  onStory?: (story?: Story) => void
   onClose: () => void
 }
 
 /** Someone's details and immediate family, beside the tree. */
-export function PersonPanel({ family, person, actions, onSelect, onChangeLink, onClose }: PersonPanelProps) {
+export function PersonPanel({ family, person, actions, onSelect, onChangeLink, onStory, onClose }: PersonPanelProps) {
   const { parents, siblings, groups } = relativesOf(family, person.id)
   const born = formatDate({ year: person.birthYear, month: person.birthMonth, day: person.birthDay, precision: person.birthPrecision })
   const died = formatDate({ year: person.deathYear, month: person.deathMonth, day: person.deathDay, precision: person.deathPrecision })
@@ -54,6 +57,7 @@ export function PersonPanel({ family, person, actions, onSelect, onChangeLink, o
         <button type="button" className="panel-close" aria-label="Close" onClick={onClose}>×</button>
       </header>
       <div className="person-actions">{actions}</div>
+      <Stories family={family} person={person} onSelect={onSelect} onStory={onStory} />
 
       {parents.length > 0 && (
         <section>

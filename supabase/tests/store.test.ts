@@ -4,8 +4,8 @@ import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { PersonDetails } from '../../src/family/types.ts'
 import {
-  addLinks, addPerson, ConflictError, createTree, createTreeFrom, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
-  savePartnership, savePerson, treeMessage,
+  addLinks, addPerson, addStory, ConflictError, createTree, createTreeFrom, deleteStory, deleteTree, listTrees, loadTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
+  savePartnership, savePerson, saveStory, treeMessage,
 } from '../../src/trees/store.ts'
 import { listMembers, removeMember, setMemberRole, shareTree } from '../../src/trees/sharing.ts'
 import { readTree, writeTree } from '../../src/trees/treeFile.ts'
@@ -77,6 +77,23 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
     await expect(savePerson(owner.db, seen, { givenName: 'Lars', familyName: 'Second' })).rejects.toThrow(ConflictError)
   })
 
+  it('keeps stories, and protects them from being saved over', async () => {
+    const [ruth, emil] = [await add('Ruth'), await add('Emil')]
+    const details = { personIds: [ruth, emil], title: 'The move', body: 'By train.\nTwo days.', place: 'Oslo', year: 1961, month: 5, day: undefined, precision: 'about' as const }
+    await addStory(owner.db, tree, details)
+    const find = async (user = owner) => (await load(user)).family.stories!.find(({ title }) => title.startsWith('The move'))
+    const seen = (await find())!
+    expect(seen).toMatchObject(details)
+    expect(await find(viewer)).toMatchObject(details)
+    await saveStory(owner.db, seen, { ...details, title: 'The move north' })
+    await expect(saveStory(owner.db, seen, details)).rejects.toThrow(ConflictError)
+    await expect(addStory(viewer.db, tree, details)).rejects.toMatchObject({ code: '42501' })
+    await deleteStory(owner.db, seen.id)
+    expect(await find()).toBeUndefined()
+    await addStory(owner.db, tree, seen, seen.id)
+    expect(await find()).toMatchObject({ ...details, id: seen.id })
+  })
+
   it('explains loops and repeated links', async () => {
     const parent = await add('Kofi')
     const child = await add('Daniel', {}, (id) => ({ parentLinks: [{ childId: id, parentId: parent, kind: 'birth' }] }))
@@ -128,9 +145,11 @@ describe.runIf(url)('saving trees', { timeout: 30_000 }, () => {
 
   it('brings back a downloaded tree, in the same order', async () => {
     const strip = (text: string) => {
-      const file = JSON.parse(text) as { people: { id: string }[] }
+      const file = JSON.parse(text) as { people: { id: string }[]; stories?: { personIds: string[] }[] }
+      const at = (id: string) => file.people.findIndex((person) => person.id === id)
+      const stories = file.stories?.map((story) => ({ ...story, id: undefined, personIds: story.personIds.map(at) }))
       // Ids are new, so compare them by position.
-      return { ...file, people: file.people.map((person, i) => ({ ...person, id: i })), savedAt: undefined, partnerships: undefined, parentLinks: undefined }
+      return { ...file, people: file.people.map((person, i) => ({ ...person, id: i })), savedAt: undefined, stories, partnerships: undefined, parentLinks: undefined }
     }
     const links = ({ people, partnerships, parentLinks }: ReturnType<typeof readTree>) => {
       const at = (id: string) => people.findIndex((person) => person.id === id)

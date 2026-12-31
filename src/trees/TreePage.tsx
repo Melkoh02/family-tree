@@ -2,24 +2,26 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { type ReactNode, useState } from 'react'
 import { AvatarEditor } from '../avatar/AvatarEditor.tsx'
 import { fullName } from '../family/people.ts'
+import type { Story } from '../family/types.ts'
 import { AddRelativeDialog } from '../person/AddRelativeDialog.tsx'
 import { type FamilyLink, LinkDialog } from '../person/LinkDialog.tsx'
 import { PersonDialog } from '../person/PersonDialog.tsx'
+import { StoryDialog } from '../person/StoryDialog.tsx'
 import { FormDialog } from '../ui/FormDialog.tsx'
 import { TreeWorkspace } from '../tree/TreeWorkspace.tsx'
 import { RemovedPeopleDialog } from './RemovedPeopleDialog.tsx'
 import { removeMember } from './sharing.ts'
 import { ShareDialog } from './ShareDialog.tsx'
 import {
-  addLinks, addPerson, ConflictError, deleteParentLink, deletePartnership, deleteTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
-  savePartnership, savePerson, treeMessage,
+  addLinks, addPerson, addStory, ConflictError, deleteParentLink, deletePartnership, deleteStory, deleteTree, removePerson, renameTree, restorePerson, saveAvatar, saveParentKind,
+  savePartnership, savePerson, saveStory, treeMessage,
 } from './store.ts'
 import { downloadTree } from './treeFile.ts'
 import { TreeSettingsDialog } from './TreeSettingsDialog.tsx'
 import { useTree } from './useTree.ts'
 import './trees.css'
 
-type Open = 'first' | 'edit' | 'avatar' | 'relative' | 'parent' | 'removed' | 'settings' | 'share' | 'leave' | FamilyLink
+type Open = 'first' | 'edit' | 'avatar' | 'relative' | 'parent' | 'removed' | 'settings' | 'share' | 'leave' | { story: Story | undefined } | FamilyLink
 
 interface TreePageProps {
   db: SupabaseClient
@@ -99,6 +101,7 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
         onChangeLink={canEdit ? setOpen : undefined}
         onEdit={canEdit ? openFor('edit') : undefined}
         onAddParent={canEdit ? openFor('parent') : undefined}
+        onStory={canEdit ? (story) => setOpen({ story }) : undefined}
         treeActions={
           <>
             {removed.length > 0 && <button type="button" className="link-button" onClick={() => setOpen('removed')}>Removed people ({removed.length})</button>}
@@ -186,7 +189,20 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
           onAdd={(id, details, links) => change(() => (details ? addPerson(db, treeId, id, details, links) : addLinks(db, treeId, links)))}
         />
       )}
-      {typeof open === 'object' && (
+      {typeof open === 'object' && 'story' in open && selected && (
+        <StoryDialog
+          family={family}
+          personId={selected.id}
+          story={open.story}
+          onClose={close}
+          onSave={(details, opened) => change(() => (opened ? saveStory(db, opened, details) : addStory(db, treeId, details)))}
+          onDelete={async (story) => {
+            await change(() => deleteStory(db, story.id))
+            setNotice({ text: `“${story.title}” was deleted.`, undo: () => addStory(db, treeId, story, story.id) })
+          }}
+        />
+      )}
+      {typeof open === 'object' && !('story' in open) && (
         <LinkDialog
           family={family}
           link={open}

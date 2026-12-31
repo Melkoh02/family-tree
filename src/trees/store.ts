@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Avatar } from '../avatar/avatar.ts'
 import type { Precision } from '../family/dates.ts'
-import type { Family, ParentKind, ParentLink, Partnership, Person, PersonDetails } from '../family/types.ts'
+import type { Family, ParentKind, ParentLink, Partnership, Person, PersonDetails, Story, StoryDetails } from '../family/types.ts'
 
 export type Role = 'owner' | 'editor' | 'viewer'
 
@@ -26,7 +26,7 @@ export type NewParentLink = Pick<ParentLink, 'childId' | 'parentId' | 'kind'>
 /** Links to add to a tree. One call adds one sort, so that it is saved whole or not at all. */
 export type NewLinks = { partnership: NewPartnership } | { parentLinks: NewParentLink[] }
 
-/** Someone else saved the same person first. */
+/** Someone else saved the same person or story first. */
 export class ConflictError extends Error {}
 
 /** A problem whose message is written for the person using the app. */
@@ -121,6 +121,32 @@ const fromPartnership = (partnership: Omit<NewPartnership, 'partnerIds'>) => ({
   ending: partnership.ending ?? null,
 })
 
+type StoryRow = DateColumns<'event'> & { id: string; person_ids: string[]; title: string; body: string; place: string; updated_at: string }
+
+const toStory = (row: StoryRow): Story => ({
+  id: row.id,
+  personIds: row.person_ids,
+  title: row.title,
+  body: row.body,
+  year: row.event_year ?? undefined,
+  month: row.event_month ?? undefined,
+  day: row.event_day ?? undefined,
+  precision: row.event_precision,
+  place: row.place,
+  updatedAt: row.updated_at,
+})
+
+const fromStory = (story: StoryDetails) => ({
+  person_ids: story.personIds,
+  title: story.title,
+  body: story.body,
+  event_year: story.year ?? null,
+  event_month: story.month ?? null,
+  event_day: story.day ?? null,
+  event_precision: story.precision ?? 'exact',
+  place: story.place,
+})
+
 interface Result<T> {
   data: T
   error: { message: string } | null
@@ -175,11 +201,12 @@ export async function listTrees(db: SupabaseClient, userId: string): Promise<Tre
 
 /** A tree and everyone in it, or undefined if it does not exist or is not shared with this user. */
 export async function loadTree(db: SupabaseClient, treeId: string, userId: string): Promise<Tree | undefined> {
-  const [tree, people, partnerships, parentLinks] = await Promise.all([
+  const [tree, people, partnerships, parentLinks, stories] = await Promise.all([
     unwrap(db.from('trees').select(TREE_COLUMNS).eq('id', treeId).maybeSingle()),
     loadRows<PersonRow>(db, 'people', treeId),
     loadRows<PartnershipRow>(db, 'partnerships', treeId),
     loadRows<ParentLinkRow>(db, 'parent_links', treeId),
+    loadRows<StoryRow>(db, 'stories', treeId),
   ])
   if (!tree) return undefined
   const row = tree as unknown as TreeRow
@@ -196,6 +223,7 @@ export async function loadTree(db: SupabaseClient, treeId: string, userId: strin
       parentLinks: parentLinks
         .filter((link) => present.has(link.child_id) && present.has(link.parent_id))
         .map((link) => ({ id: link.id, childId: link.child_id, parentId: link.parent_id, kind: link.kind, startYear: link.start_year ?? undefined })),
+      stories: stories.filter(({ person_ids: ids }) => ids.some((id) => present.has(id))).map(toStory),
     },
     removed: people.filter(({ removed_at: removedAt }) => removedAt).map(toPerson),
   }
@@ -229,6 +257,12 @@ export async function createTreeFrom(db: SupabaseClient, family: Family): Promis
     const linkIds = family.parentLinks.map(() => crypto.randomUUID()).sort()
     await insertAll(db, 'parent_links', family.parentLinks.map(({ childId, parentId, kind, startYear }, i) => (
       { id: linkIds[i], tree_id: treeId, child_id: ids.get(childId), parent_id: ids.get(parentId), kind, start_year: startYear ?? null }
+    )))
+
+    const stories = family.stories ?? []
+    const storyIds = stories.map(() => crypto.randomUUID()).sort()
+    await insertAll(db, 'stories', stories.map(({ personIds, ...rest }, i) => (
+      { id: storyIds[i], tree_id: treeId, ...fromStory({ ...rest, personIds: personIds.map((id) => ids.get(id)!) }) }
     )))
   } catch (error) {
     await deleteTree(db, treeId).catch(() => undefined)
@@ -288,9 +322,20 @@ export const saveParentKind = (db: SupabaseClient, id: string, kind: ParentKind)
 
 export const deleteParentLink = (db: SupabaseClient, id: string) => changeOne(db.from('parent_links').delete().eq('id', id).select('id'))
 
+export const addStory = (db: SupabaseClient, treeId: string, story: StoryDetails, id: string = crypto.randomUUID()) =>
+  unwrap(db.from('stories').insert({ id, tree_id: treeId, ...fromStory(story) }))
+
+/** Saves a story, unless it changed since `story` was loaded. */
+export async function saveStory(db: SupabaseClient, { id, updatedAt }: Story, details: StoryDetails): Promise<void> {
+  const saved = await unwrap(db.from('stories').update(fromStory(details)).eq('id', id).eq('updated_at', updatedAt!).select('id'))
+  if (saved?.length !== 1) throw new ConflictError()
+}
+
+export const deleteStory = (db: SupabaseClient, id: string) => changeOne(db.from('stories').delete().eq('id', id).select('id'))
+
 /** What to tell someone when loading or saving fails. */
 export function treeMessage(error: unknown): string {
-  if (error instanceof ConflictError) return 'Someone else changed this person while you were editing. Close this and open it again to see their changes.'
+  if (error instanceof ConflictError) return 'Someone else changed this while you were editing. Close this and open it again to see their changes.'
   if (error instanceof TreeProblem) return error.message
   const { code, message = '' } = (error ?? {}) as { code?: string; message?: string }
   if (message.includes('own ancestor')) return 'That would make someone their own ancestor. Check who is the parent and who is the child.'

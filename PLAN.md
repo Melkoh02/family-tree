@@ -19,7 +19,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 - Create a tree; add, edit and remove people, partnerships and parents
 - Tree view: pan, zoom, search, and centring on any person
 - A customizable avatar for each person
-- Person profile with family grouped by partnership, and life events
+- Person profile with family grouped by partnership, and stories
 - Dates page. Dates can be saved to a phone's or computer's own calendar, which can remind people without any emails from Kin. Email reminders need an email service and wait until there is one.
 - Invites with three roles: owner, can edit, can view
 - Optional public link that hides living people
@@ -27,7 +27,7 @@ A web app where anyone can sign up, build a family tree and invite relatives. It
 
 ### Later
 
-- Photos of people, photo albums and written stories
+- Photos of people and photo albums
 - GEDCOM import and export. The data model below is shaped so this fits.
 - Merging trees, matching with other users' trees, DNA, native apps
 
@@ -63,7 +63,9 @@ Owners share a tree with approved accounts by email address, to view or to edit.
 
 New accounts wait until an admin approves them, and see nothing before that. Email addresses are not checked, so the admin has to know who is asking. Reset emails only reach the project's own team, so an admin sets a new password for anyone else who forgot theirs.
 
-`accounts` and the five tables that hold a tree exist: `trees`, `tree_members`, `people`, `partnerships` and `parent_links`. The rest come with the milestone that needs them.
+`accounts` and the six tables that hold a tree exist: `trees`, `tree_members`, `people`, `partnerships`, `parent_links` and `stories`. The rest come with the milestone that needs them.
+
+A story has a title and is about one or more people. Its text, date and place are optional. Viewers do not see stories that are only about removed people. When people are cleared out for good after 30 days, that job also has to take them out of stories.
 
 Rules that keep this sound:
 

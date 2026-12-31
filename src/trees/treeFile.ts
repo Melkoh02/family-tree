@@ -1,18 +1,21 @@
 import { AGES, type Avatar, BEARD_STYLES, CLOTHES_COLOURS, HAIR_COLOURS, HAIR_STYLES, isCustomColour, SEXES, SKIN_TONES } from '../avatar/avatar.ts'
 import { dateProblem, type PartialDate, PRECISIONS } from '../family/dates.ts'
-import { type Family, PARENT_KINDS, type ParentLink, type Partnership, type Person } from '../family/types.ts'
+import { type Family, PARENT_KINDS, type ParentLink, type Partnership, type Person, type Story } from '../family/types.ts'
 import { safeFileName, saveFile } from '../ui/saveFile.ts'
 import { TreeProblem } from './store.ts'
 
 const FORMAT = 'kin-tree'
-const VERSION = 1
+/** Files from before there were stories say 1. */
+const VERSION = 2
 /** Far more than any tree the app can draw. */
 const MAX_PEOPLE = 20_000
 
 /** A tree as the text of a file that `readTree` can read back. */
 export function writeTree(family: Family, now = new Date()): string {
   const people = family.people.map((person) => ({ ...person, updatedAt: undefined }))
-  return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), ...family, people }, null, 2)
+  const known = new Set(people.map(({ id }) => id))
+  const stories = family.stories?.map((story) => ({ ...story, personIds: story.personIds.filter((id) => known.has(id)), updatedAt: undefined }))
+  return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), ...family, people, stories }, null, 2)
 }
 
 export const treeFileName = (name: string, now = new Date()) => `${safeFileName(name)} ${now.toISOString().slice(0, 10)}.json`
@@ -124,12 +127,22 @@ function readParentLink(fields: Fields, known: Set<unknown>): ParentLink {
   return { childId: childId as string, parentId: parentId as string, kind: oneOf(PARENT_KINDS, fields.kind), startYear: readDate(fields, 'start').year }
 }
 
+function readStory(fields: Fields, known: Set<unknown>): Story {
+  const { personIds } = fields
+  check(Array.isArray(personIds) && personIds.length >= 1 && personIds.length <= 100 && new Set(personIds).size === personIds.length && personIds.every((id) => known.has(id)))
+  const title = text(fields.title, 120)
+  check(title.trim() !== '')
+  // A story's own date has no name in front of its parts.
+  const date = readDate({ eventYear: fields.year, eventMonth: fields.month, eventDay: fields.day, eventPrecision: fields.precision }, 'event')
+  return { id: '', personIds: personIds as string[], title, body: text(fields.body, 5000), place: text(fields.place, 200), ...date }
+}
+
 /** Reads a downloaded tree. Checks everything, because a file can hold anything. */
 export function readTree(content: string): Family {
   try {
     const file: unknown = JSON.parse(content)
     check(isFields(file) && file.format === FORMAT)
-    if (file.version !== VERSION) throw new TreeProblem('That file comes from a newer version of Kin. Reload the page and try again.')
+    if (file.version !== VERSION && file.version !== 1) throw new TreeProblem('That file comes from a newer version of Kin. Reload the page and try again.')
     const people = listOf(file.people).map(readPerson)
     if (people.length > MAX_PEOPLE) throw new TreeProblem('That tree is too large.')
     const known = new Set<unknown>(people.map(({ id }) => id))
@@ -139,6 +152,7 @@ export function readTree(content: string): Family {
       people,
       partnerships: listOf(file.partnerships).map((fields) => readPartnership(fields, known)),
       parentLinks: listOf(file.parentLinks).map((fields) => readParentLink(fields, known)),
+      stories: listOf(file.stories ?? []).map((fields) => readStory(fields, known)),
     }
   } catch (error) {
     if (error instanceof Damaged || error instanceof SyntaxError) throw new TreeProblem('That isn’t a tree downloaded from Kin, or the file is damaged.')

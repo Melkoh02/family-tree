@@ -15,7 +15,7 @@ beforeEach(async () => {
 })
 afterEach(() => db.sql('rollback'))
 
-const TABLES = ['trees', 'tree_members', 'people', 'partnerships', 'parent_links']
+const TABLES = ['trees', 'tree_members', 'people', 'partnerships', 'parent_links', 'stories']
 const DENIED = /permission denied|row-level security/
 
 /** What a statement did: how many rows it touched, or that it was refused. */
@@ -102,17 +102,20 @@ describe('members', () => {
   })
 })
 
-describe('people and links', () => {
+describe('people, links and stories', () => {
   const statements: [string, string, () => unknown[]][] = [
     ['add a person', `insert into people (tree_id, given_name) values ($1, 'New')`, () => [family.tree]],
     ['add a partnership', `insert into partnerships (tree_id, person_a_id, person_b_id, type) values ($1, $2, $3, 'partners')`, () => [family.tree, family.child, family.partner]],
     ['add a parent', `insert into parent_links (tree_id, child_id, parent_id, kind) values ($1, $2, $3, 'step')`, () => [family.tree, family.child, family.partner]],
+    ['add a story', `insert into stories (tree_id, person_ids, title) values ($1, array[$2]::uuid[], 'New')`, () => [family.tree, family.child]],
   ]
   const changes: [string, string, () => unknown[]][] = [
     ['change a person', `update people set given_name = 'Changed' where id = $1`, () => [family.child]],
     ['remove a person', `update people set removed_at = now() where id = $1`, () => [family.child]],
     ['change a partnership', `update partnerships set ending = 'divorced' where id = $1`, () => [family.partnership]],
     ['change a parent', `update parent_links set kind = 'adoptive' where id = $1`, () => [family.parentLink]],
+    ['change a story', `update stories set body = 'Changed' where id = $1`, () => [family.story]],
+    ['delete a story', 'delete from stories where id = $1', () => [family.story]],
     ['delete a partnership', 'delete from partnerships where id = $1', () => [family.partnership]],
     ['delete a parent', 'delete from parent_links where id = $1', () => [family.parentLink]],
   ]
@@ -140,7 +143,7 @@ describe('people and links', () => {
 
   it('cannot be deleted for good, moved to another tree or backdated', async () => {
     expect(await attempt('owner', 'delete from people where id = $1', [family.child])).toBe('refused')
-    for (const table of ['people', 'partnerships', 'parent_links']) {
+    for (const table of ['people', 'partnerships', 'parent_links', 'stories']) {
       expect(await attempt('owner', `update ${table} set tree_id = $1`, [family.otherTree]), table).toBe('refused')
       expect(await attempt('owner', `update ${table} set created_at = now()`), table).toBe('refused')
     }
@@ -152,5 +155,14 @@ describe('people and links', () => {
     expect(await count('editor', 'people')).toBe(3)
     expect(await attempt('editor', 'update people set removed_at = null where id = $1', [family.child])).toBe(1)
     expect(await count('viewer', 'people')).toBe(3)
+  })
+
+  it('hides a story from viewers once everyone in it is removed', async () => {
+    const remove = (id: string) => db.as(family.users.editor, 'update people set removed_at = now() where id = $1', [id])
+    await remove(family.child)
+    expect(await count('viewer', 'stories')).toBe(1)
+    await remove(family.mother)
+    expect(await count('viewer', 'stories')).toBe(0)
+    expect(await count('editor', 'stories')).toBe(1)
   })
 })

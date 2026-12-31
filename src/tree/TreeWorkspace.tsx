@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { closeFamily, fullName } from '../family/people.ts'
-import type { Family, Person } from '../family/types.ts'
+import type { Family, Person, Story } from '../family/types.ts'
 import type { FamilyLink } from '../person/LinkDialog.tsx'
 import { PersonPanel } from '../person/PersonPanel.tsx'
 import { PersonSearch } from '../PersonSearch.tsx'
@@ -29,15 +29,17 @@ interface TreeWorkspaceProps {
   treeActions?: ReactNode
   personActions: (person: Person) => ReactNode
   onChangeLink?: (link: FamilyLink) => void
-  /** These two are left out when the family can't be changed. */
+  /** These are left out when the family can't be changed. */
   onEdit?: (id: string) => void
   onAddParent?: (childId: string) => void
+  /** Opens a story about the chosen person to change it, or a new one when left empty. */
+  onStory?: (story?: Story) => void
   /** Shown in place of a tree nobody is in yet. */
   empty?: ReactNode
 }
 
 /** A family with its search, the ways to see it, and the chosen person's details. */
-export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, empty }: TreeWorkspaceProps) {
+export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, onStory, empty }: TreeWorkspaceProps) {
   const [view, setView] = useState<View | 'related'>('tree')
   const [listFilter, setListFilter] = useState<Filter>()
   const [relatedFrom, setRelatedFrom] = useState<string>()
@@ -167,6 +169,7 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
                 person={selected}
                 onSelect={showPerson}
                 onChangeLink={onChangeLink}
+                onStory={onStory}
                 onClose={() => onSelect(undefined)}
                 actions={
                   <>

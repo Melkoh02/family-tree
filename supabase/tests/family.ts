@@ -31,7 +31,11 @@ export async function createFamily({ sql }: Database) {
     `insert into parent_links (tree_id, child_id, parent_id, kind) values ($1, $2, $3, 'birth') returning id`,
     [tree, child, mother],
   )
-  return { users, tree, otherTree, child, mother, partner, outsider, partnership, parentLink }
+  const [{ id: story }] = await sql<{ id: string }>(
+    `insert into stories (tree_id, person_ids, title) values ($1, array[$2, $3]::uuid[], 'The move') returning id`,
+    [tree, child, mother],
+  )
+  return { users, tree, otherTree, child, mother, partner, outsider, partnership, parentLink, story }
 }
 
 export type SampleFamily = Awaited<ReturnType<typeof createFamily>>
