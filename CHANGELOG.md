@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.1] - 2026-12-31
+
+### Fixed
+
+- “Married”, “Separated” and the like stand between the two partners, instead of on the line down to their children
+- Printing from a computer shows the whole tree again, instead of the phone view
+
 ## [0.6.0] - 2026-12-31
 
 ### Added
@@ -104,6 +111,7 @@ First release.
 - Trees can't be shared with other people yet
 - Only members of the project's Supabase organization can confirm an account until an email service is set up
 
+[0.6.1]: https://github.com/Melkoh02/kin/releases/tag/v0.6.1
 [0.6.0]: https://github.com/Melkoh02/kin/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Melkoh02/kin/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Melkoh02/kin/releases/tag/v0.4.0
