@@ -16,11 +16,15 @@ interface ListViewProps {
   onSelect: (id: string) => void
   /** Left out when the family can't be changed. */
   onEdit?: (id: string) => void
+  /** Goes through the people on show one by one, starting with the chosen person. */
+  onFill?: (what: Fill, ids: string[]) => void
 }
+
+export type Fill = 'details' | 'avatars'
 
 export type Filter = 'everyone' | 'living' | 'missing'
 
-export function ListView({ family, filter: firstFilter = 'everyone', selectedId, onSelect, onEdit }: ListViewProps) {
+export function ListView({ family, filter: firstFilter = 'everyone', selectedId, onSelect, onEdit, onFill }: ListViewProps) {
   const [filter, setFilter] = useState(firstFilter)
   const [grouping, setGrouping] = useState<Grouping>('generation')
   const today = useToday()
@@ -41,6 +45,8 @@ export function ListView({ family, filter: firstFilter = 'everyone', selectedId,
     )
   }
 
+  const ids = shown.flatMap(({ people }) => people.map(({ id }) => id))
+
   return (
     <section className="view list" aria-label="List of people">
       <div className="view-bar">
@@ -58,6 +64,13 @@ export function ListView({ family, filter: firstFilter = 'everyone', selectedId,
           </select>
         </label>
       </div>
+      {onFill && ids.length > 0 && (
+        <div className="list-fill">
+          <span>One after another:</span>
+          <button type="button" className="link-button" onClick={() => onFill('details', ids)}>Fill in details</button>
+          <button type="button" className="link-button" onClick={() => onFill('avatars', ids)}>Choose avatars</button>
+        </div>
+      )}
       {shown.length === 0 && <p className="view-empty">{filter === 'missing' ? 'Everyone has a birth date.' : 'Nobody here.'}</p>}
       {shown.map(({ title, people }) => (
         <section key={title}>

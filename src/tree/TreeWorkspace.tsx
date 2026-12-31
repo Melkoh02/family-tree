@@ -9,7 +9,7 @@ import { FanView } from '../views/FanView.tsx'
 import { NearView } from '../views/NearView.tsx'
 import { usePhone } from '../views/usePhone.ts'
 import { mostLinked } from '../views/webLayout.ts'
-import { type Filter, ListView } from '../views/ListView.tsx'
+import { type Fill, type Filter, ListView } from '../views/ListView.tsx'
 import { RelatedView } from '../views/RelatedView.tsx'
 import { TimelineView } from '../views/TimelineView.tsx'
 import { type View, ViewTabs } from '../views/ViewTabs.tsx'
@@ -32,6 +32,7 @@ interface TreeWorkspaceProps {
   /** These are left out when the family can't be changed. */
   onEdit?: (id: string) => void
   onAddParent?: (childId: string) => void
+  onFill?: (what: Fill, ids: string[]) => void
   /** Opens a story about the chosen person to change it, or a new one when left empty. */
   onStory?: (story?: Story) => void
   /** Shown in place of a tree nobody is in yet. */
@@ -39,7 +40,7 @@ interface TreeWorkspaceProps {
 }
 
 /** A family with its search, the ways to see it, and the chosen person's details. */
-export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, onStory, empty }: TreeWorkspaceProps) {
+export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, onFill, onStory, empty }: TreeWorkspaceProps) {
   const [view, setView] = useState<View | 'related'>('tree')
   const [listFilter, setListFilter] = useState<Filter>()
   const [relatedFrom, setRelatedFrom] = useState<string>()
@@ -146,7 +147,7 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
                 />
               )}
               {view === 'tree' && !isNear && <TreeView ref={treeRef} family={shown} title={centre ? `Close family of ${fullName(centre)}` : family.name} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} onShowNear={isPhone ? () => setIsWhole(false) : undefined} />}
-              {view === 'list' && <ListView family={family} filter={listFilter} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} />}
+              {view === 'list' && <ListView family={family} filter={listFilter} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} onFill={onFill} />}
               {view === 'dates' && (
                 <DatesView
                   family={family}
