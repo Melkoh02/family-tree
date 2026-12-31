@@ -20,3 +20,11 @@ export const inviteLink = (id: string) => `${location.origin}${location.pathname
 
 /** The invite a route is for, if any. */
 export const inviteInRoute = (route: string) => idAfter('invite/', route)
+
+export const comparisonLink = (id: string) => `#compare/${id}`
+
+/** The whole address, to send to someone. */
+export const comparisonAddress = (id: string) => location.origin + location.pathname + comparisonLink(id)
+
+/** The comparison a route is for, if any. */
+export const comparisonInRoute = (route: string) => idAfter('compare/', route)

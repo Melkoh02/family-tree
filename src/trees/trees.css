@@ -247,3 +247,9 @@
   font-size: 17px;
   cursor: pointer;
 }
+
+/* Sits among the buttons, which scroll sideways on a phone. */
+.tree-note {
+  flex: none;
+  white-space: nowrap;
+}

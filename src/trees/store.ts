@@ -377,6 +377,9 @@ export function treeMessage(error: unknown): string {
   if (error instanceof TreeProblem) return error.message
   const { code, message = '' } = (error ?? {}) as { code?: string; message?: string }
   if (message.includes('own ancestor')) return 'That would make someone their own ancestor. Check who is the parent and who is the child.'
+  if (message.includes('compared too often')) return 'You compared these trees many times today. Try again tomorrow.'
+  if (message.includes('more than 1500 people')) return 'Kin can only compare trees of up to 1500 people.'
+  if (message.includes('links are still waiting')) return 'You have many links that nobody opened yet. Cancel some first.'
   if (code === '23505') return 'They are already linked that way.'
   if (code === '42501') return 'You can’t change this tree.'
   if (/failed to fetch|networkerror|load failed/i.test(message)) return 'We can’t reach the server. Check your connection and try again.'

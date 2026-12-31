@@ -157,6 +157,7 @@ export function ShareDialog({ db, treeId, family, suggestions, onClose }: ShareD
             </ul>
           )}
           {invites.length > 0 && <InviteLinks db={db} invites={invites} change={change} />}
+          <p className="hint">Only want to know if someone has the same relatives? <a href="#compare">Compare trees</a> without showing them yours.</p>
           <p className="hint">People who can edit may add, change and remove anyone in the tree. Only you can share, rename or delete it.</p>
         </div>
         <footer className="dialog-footer">
