@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-const query = matchMedia('(max-width: 760px)')
+// Only screens: paper is narrow too, and printing must not swap the view that is being printed.
+const query = matchMedia('screen and (max-width: 760px)')
 
 function subscribe(onChange: () => void) {
   query.addEventListener('change', onChange)
