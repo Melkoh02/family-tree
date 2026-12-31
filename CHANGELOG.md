@@ -2,6 +2,18 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-31
+
+### Added
+
+- Fill in details or choose avatars for one person after another, from the list
+- Invite people to a tree with a link, to view or to edit. A link works for 14 days and can be cancelled. New accounts still wait for approval before they see anything
+- `yarn backup <folder>` saves every tree and the rest of the data to a folder on your computer
+
+### Deployment
+
+- Needs the database migration `20261231120000_invites.sql`, applied before the app is deployed
+
 ## [0.6.1] - 2026-12-31
 
 ### Fixed
@@ -111,6 +123,7 @@ First release.
 - Trees can't be shared with other people yet
 - Only members of the project's Supabase organization can confirm an account until an email service is set up
 
+[0.7.0]: https://github.com/Melkoh02/kin/releases/tag/v0.7.0
 [0.6.1]: https://github.com/Melkoh02/kin/releases/tag/v0.6.1
 [0.6.0]: https://github.com/Melkoh02/kin/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Melkoh02/kin/releases/tag/v0.5.0
