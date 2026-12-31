@@ -10,9 +10,10 @@ import { useSession } from './account/useSession.ts'
 import { WaitingPage } from './account/WaitingPage.tsx'
 import { samples } from './family/samples/index.ts'
 import { SamplesPage } from './SamplesPage.tsx'
+import { InvitePage } from './trees/InvitePage.tsx'
 import { TreePage } from './trees/TreePage.tsx'
 import { TreesPage } from './trees/TreesPage.tsx'
-import { treeInRoute, useRoute } from './ui/useRoute.ts'
+import { inviteInRoute, treeInRoute, useRoute } from './ui/useRoute.ts'
 
 /** Decides which page to show from the address and whether someone is signed in. */
 export function Root() {
@@ -27,7 +28,7 @@ export function Root() {
 
   const account = session && <AccountMenu auth={supabase.auth} email={session.user.email} />
   if (sample) return <SamplesPage key={sample.id} sample={sample} navigation={<><a href="#">{session ? 'Your trees' : 'Sign in'}</a>{account}</>} />
-  if (!session) return <SignIn auth={supabase.auth} onSeeSamples={seeSamples} />
+  if (!session) return <SignIn auth={supabase.auth} onSeeSamples={seeSamples} isInvited={inviteInRoute(route) !== undefined} />
   return <SignedIn db={supabase} user={session.user} route={route} />
 }
 
@@ -39,8 +40,12 @@ function SignedIn({ db, user, route }: { db: SupabaseClient; user: Session['user
   if (!accounts && !hasFailed) return <p className="opening" role="status">Opening Kin…</p>
 
   const own = accounts?.find(({ userId }) => userId === user.id)
+  const inviteId = inviteInRoute(route)
+  if (inviteId && own && own.status !== 'blocked')
+    return <InvitePage key={inviteId} db={db} inviteId={inviteId} email={user.email} isApproved={own.status === 'approved'} />
+
   if (own?.status !== 'approved')
-    return <WaitingPage auth={db.auth} email={user.email} state={accounts ? (own?.status ?? 'pending') : 'failed'} onCheck={reload} onSeeSamples={seeSamples} />
+    return <WaitingPage auth={db.auth} email={user.email} state={accounts ? (own?.status ?? 'pending') : 'failed'} hasTree={treeInRoute(route) !== undefined} onCheck={reload} onSeeSamples={seeSamples} />
 
   const account = <AccountMenu auth={db.auth} email={user.email} />
   const treeId = treeInRoute(route)
