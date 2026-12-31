@@ -141,6 +141,7 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
         onStory={canEdit ? (story) => setOpen({ story }) : undefined}
         treeActions={
           <>
+            {tree.isLimited && <span className="hint">Some people or details are left out</span>}
             {family.people.length > 0 && !family.people.some(({ id }) => id === selfId) && <button type="button" className="link-button" onClick={() => setOpen('self')}>Which one is you?</button>}
             {removed.length > 0 && <button type="button" className="link-button" onClick={() => setOpen('removed')}>Removed people ({removed.length})</button>}
             {family.people.length > 0 && <button type="button" className="link-button" onClick={() => downloadTree(family)}>Download</button>}
@@ -278,7 +279,7 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
       )}
       {open === 'self' && <SelfDialog people={family.people} selfId={selfId} onClose={close} onSave={(id) => change(() => saveSelf(db, treeId, id))} />}
       {open === 'removed' && <RemovedPeopleDialog people={removed} onClose={close} onRestore={(id) => change(() => restorePerson(db, id))} />}
-      {open === 'share' && <ShareDialog db={db} treeId={treeId} treeName={family.name} suggestions={knownEmails} onClose={close} />}
+      {open === 'share' && <ShareDialog db={db} treeId={treeId} family={family} suggestions={knownEmails} onClose={close} />}
       {open === 'leave' && (
         <FormDialog
           title={`Leave ${family.name}?`}

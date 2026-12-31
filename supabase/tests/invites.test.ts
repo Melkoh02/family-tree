@@ -45,7 +45,7 @@ describe('joining', () => {
   it('shows what the link is for, then opens the tree, for as many people as have it', async () => {
     await db.sql(`update accounts set name = 'Ruth' where user_id = $1`, [family.users.owner])
     const id = await invite('owner')
-    expect(await look('stranger', id)).toEqual([{ tree_name: 'Tree of owner', invited_by: 'Ruth', role: 'viewer' }])
+    expect(await look('stranger', id)).toEqual([{ tree_name: 'Tree of owner', invited_by: 'Ruth', role: 'viewer', is_limited: false }])
     expect(await sees('stranger')).toBe(0)
     expect(await accept('stranger', id)).toBe(family.tree)
     expect(await sees('stranger')).toBe(3)
