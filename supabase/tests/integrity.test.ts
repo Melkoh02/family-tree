@@ -163,3 +163,29 @@ describe('changes', () => {
     await db.sql('delete from auth.users where id = $1', [family.users.editor])
   })
 })
+
+describe('stories', () => {
+  const add = (personIds: unknown, change: Record<string, unknown> = {}) => {
+    const row: Record<string, unknown> = { tree_id: family.tree, person_ids: personIds, title: 'The move', ...change }
+    const columns = Object.keys(row)
+    return asOwner(`insert into stories (${columns.join(', ')}) values (${columns.map((_, i) => `$${i + 1}`).join(', ')}) returning id`, Object.values(row))
+  }
+
+  it('are about people in their own tree, each once', async () => {
+    await add([family.child, family.mother], { event_year: 1960, event_precision: 'about', body: 'Two days by train.' })
+    for (const people of [[family.outsider], [family.child, family.outsider], [family.child, family.child], [family.child, null]])
+      await expect(add(people)).rejects.toThrow('people in its tree')
+    await expect(add([])).rejects.toThrow('check constraint')
+    await expect(asOwner('update stories set person_ids = array[$1]::uuid[] where id = $2', [family.outsider, family.story])).rejects.toThrow('people in its tree')
+  })
+
+  it('need a title, a real date and a sensible length', async () => {
+    for (const change of [{ title: ' ' }, { title: 'x'.repeat(121) }, { body: 'x'.repeat(5001) }, { event_month: 2, event_day: 30 }, { event_precision: 'about' }])
+      await expect(add([family.child], change)).rejects.toThrow('check constraint')
+  })
+
+  it('go when their tree goes', async () => {
+    await asOwner('delete from trees where id = $1', [family.tree])
+    expect(await db.sql('select 1 from stories where tree_id = $1', [family.tree])).toEqual([])
+  })
+})

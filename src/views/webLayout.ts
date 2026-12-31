@@ -33,6 +33,16 @@ export function linksIn({ partnerships, parentLinks }: Family): WebLink[] {
   return [...couples.values(), ...children]
 }
 
+/** Whoever is linked to the most people. The family can't be empty. */
+export function mostLinked(family: Family): { person: Person; count: number } {
+  const linked = new Map<string, Set<string>>(family.people.map(({ id }) => [id, new Set()]))
+  for (const { ends: [a, b] } of linksIn(family)) {
+    linked.get(a)!.add(b)
+    linked.get(b)!.add(a)
+  }
+  return family.people.map((person) => ({ person, count: linked.get(person.id)!.size })).reduce((most, next) => (next.count > most.count ? next : most))
+}
+
 /** Someone and the people closest to them, a whole step at a time, for as long as they fit. */
 export function peopleAround(family: Family, id: string, max = MAX_IN_WEB): Family {
   const neighbours = new Map<string, string[]>()

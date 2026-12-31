@@ -1,11 +1,14 @@
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { closeFamily, fullName } from '../family/people.ts'
-import type { Family, Person } from '../family/types.ts'
+import type { Family, Person, Story } from '../family/types.ts'
 import type { FamilyLink } from '../person/LinkDialog.tsx'
 import { PersonPanel } from '../person/PersonPanel.tsx'
 import { PersonSearch } from '../PersonSearch.tsx'
 import { DatesView } from '../views/DatesView.tsx'
 import { FanView } from '../views/FanView.tsx'
+import { NearView } from '../views/NearView.tsx'
+import { usePhone } from '../views/usePhone.ts'
+import { mostLinked } from '../views/webLayout.ts'
 import { type Filter, ListView } from '../views/ListView.tsx'
 import { RelatedView } from '../views/RelatedView.tsx'
 import { TimelineView } from '../views/TimelineView.tsx'
@@ -26,19 +29,26 @@ interface TreeWorkspaceProps {
   treeActions?: ReactNode
   personActions: (person: Person) => ReactNode
   onChangeLink?: (link: FamilyLink) => void
-  /** These two are left out when the family can't be changed. */
+  /** These are left out when the family can't be changed. */
   onEdit?: (id: string) => void
   onAddParent?: (childId: string) => void
+  /** Opens a story about the chosen person to change it, or a new one when left empty. */
+  onStory?: (story?: Story) => void
   /** Shown in place of a tree nobody is in yet. */
   empty?: ReactNode
 }
 
 /** A family with its search, the ways to see it, and the chosen person's details. */
-export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, empty }: TreeWorkspaceProps) {
+export function TreeWorkspace({ family, selectedId, onSelect, navigation, controls, treeActions, personActions, onChangeLink, onEdit, onAddParent, onStory, empty }: TreeWorkspaceProps) {
   const [view, setView] = useState<View | 'related'>('tree')
   const [listFilter, setListFilter] = useState<Filter>()
   const [relatedFrom, setRelatedFrom] = useState<string>()
-  /** Who the fan and a large web are about. */
+  const isPhone = usePhone()
+  /** Phones show one person at a time, until someone asks for the whole tree. */
+  const [isWhole, setIsWhole] = useState(false)
+  /** Who that person was before, most recent last. */
+  const [trail, setTrail] = useState<string[]>([])
+  /** Who the fan, a large web and the tree on phones are about. */
   const [focusId, setFocusId] = useState<string>()
   const [closeTo, setCloseTo] = useState<string>()
   const treeRef = useRef<TreeViewHandle>(null)
@@ -49,8 +59,29 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
   const isEmpty = empty !== undefined && family.people.length === 0
   const toggle = (id: string) => onSelect(id === selectedId ? undefined : id)
 
+  const isNear = view === 'tree' && isPhone && !isWhole && !isEmpty
+  const near = useMemo(() => {
+    if (family.people.length === 0) return undefined
+    return family.people.find(({ id }) => id === focusId) ?? mostLinked(family).person
+  }, [family, focusId])
+  const previousId = trail.findLast((id) => id !== near?.id && family.people.some((person) => person.id === id))
+
+  const moveTo = (id: string) => {
+    if (id === near?.id) return
+    setTrail((current) => [...current, near!.id])
+    setFocusId(id)
+    // Details that are open follow along.
+    if (selected) onSelect(id)
+  }
+  const moveBack = () => {
+    setTrail((current) => current.slice(0, current.lastIndexOf(previousId!)))
+    setFocusId(previousId)
+    if (selected) onSelect(previousId)
+  }
+
   const showPerson = (id: string) => {
     onSelect(id)
+    if (isNear) moveTo(id)
     if (view === 'web') setFocusId(id)
     if (shown.people.some((person) => person.id === id)) treeRef.current?.showPerson(id)
     else setCloseTo(undefined)
@@ -68,8 +99,8 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
         <h1>{family.name}</h1>
         {controls}
         <PersonSearch people={family.people} onPick={(id) => {
-          setFocusId(id)
           showPerson(id)
+          setFocusId(id)
         }} />
       </header>
       <main className="app-main">
@@ -90,7 +121,7 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
             </div>
           )}
         </div>
-        {view === 'tree' && centre && (
+        {view === 'tree' && !isNear && centre && (
           <div className="focus-bar">
             <p>Close family of <strong>{fullName(centre)}</strong></p>
             <button type="button" className="link-button" onClick={() => setCloseTo(undefined)}>Show everyone</button>
@@ -101,7 +132,20 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
         ) : (
           <div className="tree-and-person">
             <div className="view-space">
-              {view === 'tree' && <TreeView ref={treeRef} family={shown} title={centre ? `Close family of ${fullName(centre)}` : family.name} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} />}
+              {isNear && (
+                <NearView
+                  family={family}
+                  centre={near!}
+                  onCentre={moveTo}
+                  previous={family.people.find(({ id }) => id === previousId)}
+                  onBack={moveBack}
+                  isSelected={near!.id === selected?.id}
+                  onSelect={toggle}
+                  onAddParent={onAddParent}
+                  onShowWhole={() => setIsWhole(true)}
+                />
+              )}
+              {view === 'tree' && !isNear && <TreeView ref={treeRef} family={shown} title={centre ? `Close family of ${fullName(centre)}` : family.name} viewKey={centre?.id ?? ''} selectedId={selected?.id} onSelect={toggle} onShowNear={isPhone ? () => setIsWhole(false) : undefined} />}
               {view === 'list' && <ListView family={family} filter={listFilter} selectedId={selected?.id} onSelect={toggle} onEdit={onEdit} />}
               {view === 'dates' && (
                 <DatesView
@@ -125,16 +169,18 @@ export function TreeWorkspace({ family, selectedId, onSelect, navigation, contro
                 person={selected}
                 onSelect={showPerson}
                 onChangeLink={onChangeLink}
+                onStory={onStory}
                 onClose={() => onSelect(undefined)}
                 actions={
                   <>
                     {personActions(selected)}
-                    {(view !== 'tree' || selected.id !== centre?.id) && (
+                    {(view !== 'tree' || isNear || selected.id !== centre?.id) && (
                       <button
                         type="button"
                         className="link-button"
                         onClick={() => {
                           setCloseTo(selected.id)
+                          setIsWhole(true)
                           setView('tree')
                         }}
                       >

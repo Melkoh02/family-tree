@@ -34,11 +34,11 @@ update public.accounts set status = 'approved', is_admin = true where email = 'y
 
 When adding a table, turn on row level security, add the "Only approved accounts" policy, grant only what the app needs, and add the table to `supabase/tests/access.test.ts`, which fails until you do.
 
-A downloaded tree is a JSON file, written and checked by `src/trees/treeFile.ts`. When people or links get a new field, add it there too, or it is lost from downloads. Supabase's free plan has no backups, so these files are the only copies.
+A downloaded tree is a JSON file, written and checked by `src/trees/treeFile.ts`. When people, links or stories get a new field, add it there too, or it is lost from downloads. Supabase's free plan has no backups, so these files are the only copies.
 
 ## Ways to see a family
 
-`src/views` holds the list, timeline, fan and web. What they show is worked out in `src/family`, without any drawing: `groups.ts`, `history.ts`, `ancestors.ts`, `relationship.ts`, `upcoming.ts` and `ages.ts`. Only `webLayout.ts` decides on places, with `d3-force`. `TreeWorkspace.tsx` switches between the views and keeps the chosen person open beside each of them.
+`src/views` holds the phone tree (`NearView.tsx`), list, timeline, fan and web. What they show is worked out in `src/family`, without any drawing: `groups.ts`, `history.ts`, `ancestors.ts`, `relationship.ts`, `upcoming.ts` and `ages.ts`. Only `webLayout.ts` decides on places, with `d3-force`. `TreeWorkspace.tsx` switches between the views and keeps the chosen person open beside each of them.
 
 `src/tree/PrintedTree.tsx` puts the whole tree on one landscape page for printing or saving as a PDF.
 

@@ -33,4 +33,11 @@ export const halvorsen = createFamily('The Halvorsen family')
   .children(['paul', 'ingrid'], ['tomas'])
   .children(['ingrid', 'daniel'], ['maya'])
   .children(['ingrid', 'daniel'], ['leo'], 'adoptive', 2006)
-  .children(['elif', 'tomas'], ['noor']).family
+  .children(['elif', 'tomas'], ['noor'])
+  .story('The night ferry', ['emil', 'ruth'], {
+    year: 1961, month: 10, place: 'Bergen',
+    body: 'They moved north with two suitcases and a borrowed cot. The ferry was late, so Emil played cards with the crew until morning and won back the price of the tickets.\n\nRuth still keeps one of the cards in her purse.',
+  })
+  .story('First day at the clinic', ['ingrid'], { year: 1988, month: 9, body: 'She wore two different shoes and nobody told her until lunch.' })
+  .story('The summer everyone came', ['ruth', 'ingrid', 'daniel', 'maya', 'leo'], { year: 2012, month: 7, place: 'The cabin', body: 'Fourteen people, one bathroom.' })
+  .story('How to make Ruth’s waffles', ['ruth', 'ingrid'], { body: 'Cardamom, and twice as much butter as you think.' }).family

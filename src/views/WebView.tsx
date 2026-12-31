@@ -8,7 +8,7 @@ import { useTreeZoom } from '../tree/useTreeZoom.ts'
 import { ZoomControls } from '../tree/ZoomControls.tsx'
 import { PersonSelect } from './PersonSelect.tsx'
 import { usePhone } from './usePhone.ts'
-import { layoutWeb, linksIn, MAX_IN_WEB, NODE_SIZE, NODE_WIDTH, peopleAround, type WebLayout, type WebLink } from './webLayout.ts'
+import { layoutWeb, MAX_IN_WEB, mostLinked, NODE_SIZE, NODE_WIDTH, peopleAround, type WebLayout, type WebLink } from './webLayout.ts'
 
 interface WebViewProps {
   family: Family
@@ -23,14 +23,7 @@ interface WebViewProps {
 export function WebView({ family, centreId, onCentre, selectedId, onSelect }: WebViewProps) {
   const isPhone = usePhone()
   const isLarge = family.people.length > MAX_IN_WEB
-  const best = useMemo(() => {
-    const counts = new Map<string, Set<string>>(family.people.map(({ id }) => [id, new Set()]))
-    for (const { ends: [a, b] } of linksIn(family)) {
-      counts.get(a)!.add(b)
-      counts.get(b)!.add(a)
-    }
-    return family.people.map((person) => ({ person, count: counts.get(person.id)!.size })).reduce((most, next) => (next.count > most.count ? next : most))
-  }, [family])
+  const best = useMemo(() => mostLinked(family), [family])
   const centre = family.people.find(({ id }) => id === centreId) ?? best.person
   const shown = useMemo(() => (isLarge ? peopleAround(family, centre.id) : family), [family, centre, isLarge])
   const layout = useMemo(() => layoutWeb(shown, isPhone), [shown, isPhone])

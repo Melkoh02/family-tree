@@ -15,6 +15,12 @@ describe('a downloaded tree', () => {
     expect(clean(read.parentLinks)).toMatchObject(clean(family.parentLinks.map((link) => ({ ...link, id: undefined }))) as object[])
   })
 
+  it('keeps stories, without people who are no longer in the tree', () => {
+    const story = { id: 's', personIds: ['a', 'gone'], title: 'The move', body: 'One\nTwo', place: 'Oslo', year: 1960, precision: 'about' as const, updatedAt: 'now' }
+    const family: Family = { name: 'A', people: [{ id: 'a', givenName: 'A', familyName: '' }], partnerships: [], parentLinks: [], stories: [story] }
+    expect(readTree(writeTree(family)).stories).toEqual([{ ...story, id: '', personIds: ['a'], month: undefined, day: undefined, updatedAt: undefined }])
+  })
+
   it('leaves out when people were last changed', () => {
     const family: Family = { name: 'A', people: [{ id: 'a', givenName: 'A', familyName: '', updatedAt: 'now' }], partnerships: [], parentLinks: [] }
     expect(writeTree(family)).not.toContain('updatedAt')
@@ -48,6 +54,9 @@ describe('any other file', () => {
     ['something else', '{"people":[]}'],
     ['nothing', 'null'],
     ['no people', file({ people: undefined })],
+    ['a story without a title', file({ stories: [{ personIds: ['a'], title: ' ' }] })],
+    ['a story about nobody', file({ stories: [{ personIds: [], title: 'A' }] })],
+    ['a story about someone else', file({ stories: [{ personIds: ['c'], title: 'A' }] })],
     ['a repeated id', file({ people: [person, person] })],
     ['an impossible date', file({ people: [{ ...person, birthYear: 1950, birthMonth: 2, birthDay: 30 }] })],
     ['month 13', file({ people: [{ ...person, birthYear: 1950, birthMonth: 13 }] })],
@@ -63,6 +72,6 @@ describe('any other file', () => {
   })
 
   it('from a newer version says so', () => {
-    expect(() => readTree(file({ version: 2 }))).toThrow('newer version')
+    expect(() => readTree(file({ version: 3 }))).toThrow('newer version')
   })
 })

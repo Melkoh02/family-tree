@@ -153,3 +153,94 @@
 .person-print .portrait-empty {
   font-size: 26px;
 }
+
+/* Stories */
+
+.stories > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.story {
+  padding: 10px 0 10px 14px;
+  border-left: 2px solid var(--rule);
+}
+
+.story + .story {
+  margin-top: 10px;
+}
+
+.person-panel .story h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.story p {
+  font-size: 16px;
+}
+
+.person-panel .story-body {
+  margin: 6px 0;
+  color: var(--ink);
+  font-size: 17px;
+  white-space: pre-wrap;
+}
+
+.story-body[data-cut] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.story > div {
+  display: flex;
+  gap: 18px;
+}
+
+.story-person {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.story-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.story-people li {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: 12px;
+  background: var(--print);
+  box-shadow: 0 1px 2px #35261b55;
+  overflow-wrap: anywhere;
+}
+
+.story-people button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}

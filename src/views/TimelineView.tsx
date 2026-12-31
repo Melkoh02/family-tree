@@ -43,7 +43,7 @@ function EventList({ events, onSelect }: { events: HistoryEvent[]; onSelect: (id
               {newestFirst[i - 1]?.year === event.year ? <span className="visually-hidden">{event.year}</span> : event.year}
             </strong>
             <span className="event-people">
-              {event.people.map((person) => (
+              {event.people.slice(0, 3).map((person) => (
                 <button key={person.id} type="button" aria-label={fullName(person)} onClick={() => onSelect(person.id)}><PersonPortrait person={person} /></button>
               ))}
             </span>
@@ -74,7 +74,7 @@ function LifeBars({ family, lives, events, thisYear, selectedId, onSelect }: Lif
   const alive = lives.filter(({ from, to, fades }) => !fades && from <= year && year <= to)
   const happened = events.filter((event) => event.year === year).map(({ text }) => text)
   const summary = [
-    ...happened.slice(0, 2).map((text) => `${text}.`),
+    ...happened.slice(0, 2).map((text) => (/[.!?…]$/.test(text) ? text : `${text}.`)),
     happened.length > 2 && `And ${happened.length - 2} more.`,
     `${alive.length} ${alive.length === 1 ? 'person is' : 'people are'} alive, at ${alive.length === 1 ? 'this age' : 'these ages'}.`,
   ].filter(Boolean).join(' ')
@@ -106,6 +106,7 @@ function LifeBars({ family, lives, events, thisYear, selectedId, onSelect }: Lif
           <span>Filled dots: together</span>
           <span>Open dots: apart</span>
           <span>Dark edge: the end of a life</span>
+          {family.stories?.some(({ year: storyYear }) => storyYear) && <span>Diamonds: stories</span>}
           {lives.some(({ fades }) => fades) && <span>Fading: date not known</span>}
           {undated > 0 && <span>{undated} {undated === 1 ? 'person has' : 'people have'} no dates yet</span>}
         </footer>
@@ -134,6 +135,12 @@ const Bars = memo(function Bars({ family, lives, start, span, selectedId, onSele
       .filter((mark): mark is typeof mark & { year: number } => typeof mark.year === 'number' && mark.year >= start && mark.year <= start + span)
   })
 
+  const stories = (family.stories ?? []).flatMap(({ id, year, personIds }) =>
+    year === undefined || year < start || year > start + span ? [] : personIds.flatMap((personId) => {
+      const row = rowOf.get(personId)
+      return row === undefined ? [] : [{ id: `${id}-${personId}`, year, row }]
+    }))
+
   return (
     <>
       {lives.map(({ person, from, to, fades, hasDied }, i) => (
@@ -151,6 +158,7 @@ const Bars = memo(function Bars({ family, lives, start, span, selectedId, onSele
           </button>
         </div>
       ))}
+      {stories.map(({ id, year, row }) => <span key={id} className="story-mark" style={{ left: `${percent(year)}%`, top: row * ROW + ROW - 7 }} />)}
       {couples.map(({ id, year, rows: [top, bottom], isOver }) => (
         <span
           key={id}
