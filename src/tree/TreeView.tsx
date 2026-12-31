@@ -4,6 +4,7 @@ import { layoutTree } from './layout/index.ts'
 import { PersonCard } from './PersonCard.tsx'
 import { TreeLines } from './TreeLines.tsx'
 import { useTreeZoom } from './useTreeZoom.ts'
+import { ZoomControls } from './ZoomControls.tsx'
 import './tree.css'
 
 export interface TreeViewHandle {
@@ -47,12 +48,7 @@ export function TreeView({ family, viewKey, selectedId, onSelect, ref }: TreeVie
         <p>
           {plural(layout.people.length, 'person', 'people')}, {plural(layout.generationCount, 'generation', 'generations')}
         </p>
-        <div className="zoom-controls">
-          <button type="button" onClick={() => zoomBy(1 / 1.4)} aria-label="Zoom out">−</button>
-          <output aria-label="Zoom level">{percent}%</output>
-          <button type="button" onClick={() => zoomBy(1.4)} aria-label="Zoom in">+</button>
-          <button type="button" onClick={showAll}>Show all</button>
-        </div>
+        <ZoomControls percent={percent} zoomBy={zoomBy} showAll={showAll} />
       </footer>
     </section>
   )

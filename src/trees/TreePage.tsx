@@ -19,7 +19,7 @@ import { TreeSettingsDialog } from './TreeSettingsDialog.tsx'
 import { useTree } from './useTree.ts'
 import './trees.css'
 
-type Open = 'first' | 'edit' | 'avatar' | 'relative' | 'removed' | 'settings' | 'share' | 'leave' | FamilyLink
+type Open = 'first' | 'edit' | 'avatar' | 'relative' | 'parent' | 'removed' | 'settings' | 'share' | 'leave' | FamilyLink
 
 interface TreePageProps {
   db: SupabaseClient
@@ -59,6 +59,11 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
   const selected = family.people.find(({ id }) => id === selectedId)
   const close = () => setOpen(undefined)
 
+  const openFor = (what: Open) => (id: string) => {
+    setSelectedId(id)
+    setOpen(what)
+  }
+
   /** Saves, shows the result and closes the dialog. If saving fails, the dialog shows why and stays open. */
   const change = async (action: () => Promise<unknown>) => {
     try {
@@ -92,6 +97,8 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
         onSelect={setSelectedId}
         navigation={navigation}
         onChangeLink={canEdit ? setOpen : undefined}
+        onEdit={canEdit ? openFor('edit') : undefined}
+        onAddParent={canEdit ? openFor('parent') : undefined}
         treeActions={
           <>
             {removed.length > 0 && <button type="button" className="link-button" onClick={() => setOpen('removed')}>Removed people ({removed.length})</button>}
@@ -170,10 +177,11 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
       {open === 'avatar' && selected && (
         <AvatarEditor person={selected} onClose={close} onSave={(avatar) => change(() => saveAvatar(db, selected.id, avatar))} />
       )}
-      {open === 'relative' && selected && (
+      {(open === 'relative' || open === 'parent') && selected && (
         <AddRelativeDialog
           family={family}
           person={selected}
+          relation={open === 'parent' ? 'parent' : undefined}
           onClose={close}
           onAdd={(id, details, links) => change(() => (details ? addPerson(db, treeId, id, details, links) : addLinks(db, treeId, links)))}
         />

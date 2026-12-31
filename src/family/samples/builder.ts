@@ -1,5 +1,5 @@
 import { ageFromYears, type Avatar, type AvatarSex } from '../../avatar/avatar.ts'
-import type { Family, ParentKind, Partnership } from '../types.ts'
+import type { Family, ParentKind, Partnership, Person } from '../types.ts'
 import { randomAvatar } from './avatars.ts'
 import { createRandom } from './random.ts'
 
@@ -26,6 +26,11 @@ export function createFamily(name: string, seed = 1) {
         deathYear,
         avatar: avatar === null ? undefined : (avatar ?? drawn),
       })
+      return builder
+    },
+    /** Adds what `person` has no room for, such as a birthday. */
+    details(id: string, details: Partial<Person>) {
+      Object.assign(family.people.find((person) => person.id === id)!, details)
       return builder
     },
     couple(a: string, b: string, { from, to, type = 'married', ending }: Dates = {}) {
