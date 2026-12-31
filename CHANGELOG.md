@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-31
+
+### Added
+
+- Install Kin on a phone or computer: it gets its own icon and opens full screen. Use “Install Kin” beside your trees where the browser offers it, or “Add to Home Screen” in Safari’s share menu on an iPhone. It still needs a connection
+
 ## [0.8.0] - 2026-12-31
 
 ### Added
@@ -143,6 +149,7 @@ First release.
 - Trees can't be shared with other people yet
 - Only members of the project's Supabase organization can confirm an account until an email service is set up
 
+[0.9.0]: https://github.com/Melkoh02/kin/releases/tag/v0.9.0
 [0.8.0]: https://github.com/Melkoh02/kin/releases/tag/v0.8.0
 [0.7.0]: https://github.com/Melkoh02/kin/releases/tag/v0.7.0
 [0.6.1]: https://github.com/Melkoh02/kin/releases/tag/v0.6.1
