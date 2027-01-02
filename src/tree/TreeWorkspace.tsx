@@ -4,6 +4,7 @@ import type { Family, Person, Story } from '../family/types.ts'
 import type { FamilyLink } from '../person/LinkDialog.tsx'
 import { PersonPanel } from '../person/PersonPanel.tsx'
 import { PersonSearch } from '../PersonSearch.tsx'
+import { AppNav } from '../ui/AppNav.tsx'
 import { DatesView } from '../views/DatesView.tsx'
 import { FanView } from '../views/FanView.tsx'
 import { NearView } from '../views/NearView.tsx'
@@ -97,7 +98,7 @@ export function TreeWorkspace({ family, selfId, selectedId, onSelect, navigation
 
   return (
     <div className="app">
-      <nav className="app-nav">{navigation}</nav>
+      <AppNav>{navigation}</AppNav>
       <header className="app-header">
         <h1>{family.name}</h1>
         {controls}

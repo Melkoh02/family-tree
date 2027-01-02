@@ -15,7 +15,10 @@
 }
 
 .account-page .account-name {
-  margin: 0 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -6px 0 10px -6px;
   color: var(--accent);
   font-size: 26px;
   font-weight: 600;

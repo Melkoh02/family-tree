@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { AppNav } from '../ui/AppNav.tsx'
 import { useSave } from '../ui/useSave.ts'
 import { treeLink } from '../ui/useRoute.ts'
 import { createTree, createTreeFrom, listTrees, type Role, treeMessage, type TreeSummary } from './store.ts'
@@ -28,7 +29,7 @@ export function TreesPage({ db, userId, navigation }: { db: SupabaseClient; user
 
   return (
     <div className="app app-scrolls">
-      <nav className="app-nav">{navigation}</nav>
+      <AppNav>{navigation}</AppNav>
       <main className="trees">
         <h1>Your trees</h1>
         {loadProblem && (
