@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { type ReactNode, useState } from 'react'
+import { AppNav } from '../ui/AppNav.tsx'
 import { useSave } from '../ui/useSave.ts'
 import { type Account, type AccountStatus, setAccountStatus, setPassword } from './accounts.ts'
 import { SetPasswordDialog } from './SetPasswordDialog.tsx'
@@ -53,7 +54,7 @@ export function AccountsPage({ db, userId, accounts, onChange, navigation }: Acc
 
   return (
     <div className="app app-scrolls">
-      <nav className="app-nav">{navigation}</nav>
+      <AppNav>{navigation}</AppNav>
       <main className="trees">
         <h1>Accounts</h1>
         <p>People can use Kin once you approve them. They don’t get a message about it, so let them know. Make sure you know who is asking: email addresses aren’t checked.</p>

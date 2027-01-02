@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { type ReactNode, useEffect, useState } from 'react'
 import { listTrees, treeMessage, type TreeSummary } from '../trees/store.ts'
+import { AppNav } from '../ui/AppNav.tsx'
 import { comparisonAddress, comparisonLink } from '../ui/useRoute.ts'
 import { useSave } from '../ui/useSave.ts'
 import { compareWithShared, type Comparison, createComparison, endComparison } from './comparisons.ts'
@@ -47,7 +48,7 @@ export function ComparePage({ db, userId, comparisons, hasFailed, onChange, navi
 
   return (
     <div className="app app-scrolls">
-      <nav className="app-nav">{navigation}</nav>
+      <AppNav>{navigation}</AppNav>
       <main className="trees compare">
         <h1>Compare trees</h1>
         <p>
