@@ -46,6 +46,8 @@ Each tree becomes a file that anyone can bring back on the "Your trees" page. `e
 
 `src/views` holds the phone tree (`NearView.tsx`), list, timeline, fan and web. What they show is worked out in `src/family`, without any drawing: `groups.ts`, `history.ts`, `ancestors.ts`, `relationship.ts`, `upcoming.ts` and `ages.ts`. Only `webLayout.ts` decides on places, with `d3-force`. `TreeWorkspace.tsx` switches between the views and keeps the chosen person open beside each of them.
 
+`src/app-menu` is the menu with all the apps, behind the logo. It is a copy: the original is in [melkoh.dev](https://github.com/Melkoh02/melkoh.dev/tree/master/app-menu).
+
 `src/tree/PrintedTree.tsx` puts the whole tree on one landscape page for printing or saving as a PDF.
 
 ## Deploying

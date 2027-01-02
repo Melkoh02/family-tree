@@ -8,6 +8,7 @@ import { type FamilyLink, LinkDialog } from '../person/LinkDialog.tsx'
 import { PersonDialog } from '../person/PersonDialog.tsx'
 import { SelfDialog } from '../person/SelfDialog.tsx'
 import { StoryDialog } from '../person/StoryDialog.tsx'
+import { AppNav } from '../ui/AppNav.tsx'
 import type { Step } from '../ui/step.ts'
 import { FormDialog } from '../ui/FormDialog.tsx'
 import { TreeWorkspace } from '../tree/TreeWorkspace.tsx'
@@ -48,7 +49,7 @@ export function TreePage({ db, treeId, userId, knownEmails, navigation }: TreePa
   if (!tree)
     return (
       <div className="app">
-        <nav className="app-nav">{navigation}</nav>
+        <AppNav>{navigation}</AppNav>
         <main className="trees" role="status">
           {state === 'loading' && <p>Opening the tree…</p>}
           {state === 'missing' && <p>This tree doesn’t exist, or it isn’t shared with you.</p>}

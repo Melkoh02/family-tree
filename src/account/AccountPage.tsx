@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import '../app-menu/app-menu.js'
 import { PersonPortrait } from '../avatar/PersonPortrait.tsx'
 import { samples } from '../family/samples/index.ts'
 import './account.css'
@@ -10,7 +11,7 @@ export function AccountPage({ title, children }: { title: string; children: Reac
   return (
     <main className="account">
       <div className="account-page">
-        <p className="account-name">Kin</p>
+        <p className="account-name"><app-menu current="kin" />Kin</p>
         <div className="account-prints" aria-hidden="true">
           {PRINTS.map((person) => (
             <div key={person.id}>

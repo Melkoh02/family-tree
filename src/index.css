@@ -21,6 +21,14 @@ body,
   height: 100%;
 }
 
+app-menu {
+  --app-menu-ground: var(--print);
+  --app-menu-ink: var(--ink);
+  --app-menu-hover: #35261b1a;
+  --app-menu-height: 44px;
+  color: var(--ink);
+}
+
 body {
   margin: 0;
   background: var(--desk);
@@ -56,10 +64,17 @@ body {
 .app-nav {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 0 24px;
   padding-top: 4px;
+}
+
+.app-nav > app-menu {
+  margin: 0 -16px 0 -6px;
+}
+
+.app-nav > :nth-child(2) {
+  margin-right: auto;
 }
 
 .app-links {

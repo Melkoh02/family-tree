@@ -8,6 +8,7 @@ import { describeFamily } from '../family/words.ts'
 import { type Access, AccessFields } from '../trees/AccessFields.tsx'
 import { NO_LIMITS } from '../trees/limits.ts'
 import { loadTree, type Tree, treeMessage } from '../trees/store.ts'
+import { AppNav } from '../ui/AppNav.tsx'
 import { FormDialog } from '../ui/FormDialog.tsx'
 import { treeLink } from '../ui/useRoute.ts'
 import { useSave } from '../ui/useSave.ts'
@@ -110,7 +111,7 @@ export function ComparisonPage({ db, userId, comparison, onChange, navigation }:
 
   return (
     <div className="app app-scrolls">
-      <nav className="app-nav">{navigation}</nav>
+      <AppNav>{navigation}</AppNav>
       <main className="trees compare">
         <h1>{treeName} and {other}’s tree</h1>
         <div role="alert">{problem && <p className="error">{problem}</p>}</div>
